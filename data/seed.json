@@ -1,0 +1,22 @@
+{
+  "plant": "Sri Venkateswara Auto Components, Plant 2 (Hyderabad)",
+  "equipment": [
+    {"code": "AC-30", "name": "Line 3 Air Compressor AC-30 (30 kW rotary screw)", "location": "Line 3, compressor room"},
+    {"code": "CNC-07", "name": "CNC Lathe CNC-07", "location": "Machining bay B"},
+    {"code": "HP-12", "name": "Hydraulic Press HP-12 (150 T)", "location": "Press shop"},
+    {"code": "CV-04", "name": "Assembly Conveyor CV-04", "location": "Line 4 assembly"},
+    {"code": "CH-02", "name": "Process Chiller CH-02", "location": "Utility yard"}
+  ],
+  "parts": [
+    {"code": "AF-AC30", "name": "Air intake filter element (AC-30)", "qty": 4, "location": "Store B, rack 2"},
+    {"code": "OF-AC30", "name": "Oil filter (AC-30)", "qty": 3, "location": "Store B, rack 2"},
+    {"code": "BLT-AC30", "name": "Cooling fan V-belt SPA-1250 (AC-30)", "qty": 6, "location": "Store B, rack 3"},
+    {"code": "TV-AC30", "name": "Thermostatic valve kit (AC-30)", "qty": 1, "location": "Store B, rack 3"},
+    {"code": "OIL-RS46", "name": "Rotary screw compressor oil ISO VG 46, 5 L", "qty": 9, "location": "Oil store"},
+    {"code": "SEAL-HP12", "name": "Main cylinder seal kit (HP-12)", "qty": 0, "location": "Store A, rack 5"},
+    {"code": "HF-HP12", "name": "Hydraulic return filter (HP-12)", "qty": 2, "location": "Store A, rack 5"},
+    {"code": "BRG-6204", "name": "Bearing 6204-2RS", "qty": 18, "location": "Store A, rack 1"},
+    {"code": "CF-CNC07", "name": "Coolant pump filter (CNC-07)", "qty": 2, "location": "Store B, rack 1"},
+    {"code": "IDL-CV04", "name": "Idler roller assembly (CV-04)", "qty": 3, "location": "Store A, rack 4"}
+  ]
+}

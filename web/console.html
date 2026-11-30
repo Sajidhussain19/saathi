@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Saathi Console · Plant 2</title>
+  <link rel="icon" href="/static/assets/logo.png">
+  <link rel="stylesheet" href="/static/css/saathi.css">
+</head>
+<body>
+  <header class="top">
+    <img src="/static/assets/logo.png" alt="">
+    <div class="brand">Saathi <span class="grad-text">Console</span><small>Plant 2 · Maintenance, live</small></div>
+    <div class="spacer"></div>
+    <span id="cmms" class="pill"><span class="dot"></span><span>CMMS</span></span>
+    <span id="conn" class="pill"><span class="dot"></span><span>connecting</span></span>
+  </header>
+  <main class="console">
+    <section class="kpis">
+      <div class="kpi"><div class="t">Voice sessions</div><div class="v" id="k-sessions">0</div><div class="d" id="k-turns">0 turns</div></div>
+      <div class="kpi"><div class="t">Latency p50 (measured)</div><div class="v" id="k-p50">–</div><div class="d">speech end → first audio</div></div>
+      <div class="kpi"><div class="t">Latency p95</div><div class="v" id="k-p95">–</div><div class="d">on technicians' devices</div></div>
+      <div class="kpi"><div class="t">Actions completed</div><div class="v" id="k-res">0</div><div class="d">after spoken "yes"</div></div>
+      <div class="kpi"><div class="t">Escalations</div><div class="v" id="k-esc">0</div><div class="d">safety + unsupported</div></div>
+      <div class="kpi"><div class="t">Cost / action</div><div class="v" id="k-cost">–</div><div class="d">estimate from token usage</div></div>
+    </section>
+
+    <section class="grid">
+      <div class="panel"><h3>Live activity</h3><div id="feed" class="feedlist"><p class="sub" id="feed-empty">Waiting for technicians to start a voice session…</p></div></div>
+      <div>
+        <div class="panel"><h3>Latest answer &amp; sources</h3><div id="answer"><p class="sub">Waiting for a question…</p></div></div>
+        <div class="panel" style="margin-top:16px"><h3>Latency per turn (s)</h3><canvas id="chart" width="600" height="160"></canvas></div>
+        <div class="panel" style="margin-top:16px"><h3>Work orders</h3><div id="orders"><p class="sub">None yet.</p></div></div>
+        <div class="panel" style="margin-top:16px"><h3>Fixes captured by voice</h3><div id="caps"><p class="sub">None yet.</p></div></div>
+      </div>
+    </section>
+  </main>
+  <script src="/static/js/console.js" type="module"></script>
+</body>
+</html>

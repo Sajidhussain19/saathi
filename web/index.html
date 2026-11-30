@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0f1f">
+  <title>Saathi · Voice maintenance copilot</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/assets/logo.png">
+  <link rel="stylesheet" href="/static/css/saathi.css">
+</head>
+<body>
+  <header class="top">
+    <img src="/static/assets/logo.png" alt="">
+    <div class="brand">Saathi<small>by Yantra Vaani</small></div>
+    <div class="spacer"></div>
+    <span id="cmms" class="pill"><span class="dot"></span><span>CMMS</span></span>
+    <span id="lat" class="pill" title="Measured on this device: end of your speech to first audio">⏱ <span>–</span></span>
+  </header>
+
+  <main class="wrap">
+    <!-- setup -->
+    <section id="setup" class="card">
+      <h1 class="h1">Machine down? <span class="grad-text">Just ask.</span></h1>
+      <p class="sub">Talk in your own language. Saathi finds the fix in the plant's manuals and past tickets,
+        tells you step by step, and logs the work order when you say yes.</p>
+      <label for="tech">Your name</label>
+      <input id="tech" type="text" placeholder="e.g. Ravi" maxlength="40" autocomplete="name">
+      <label for="machine">Machine</label>
+      <select id="machine">
+        <option value="AC-30">AC-30 · Line 3 air compressor</option>
+        <option value="HP-12">HP-12 · Hydraulic press</option>
+        <option value="CNC-07">CNC-07 · CNC lathe</option>
+        <option value="CV-04">CV-04 · Assembly conveyor</option>
+        <option value="CH-02">CH-02 · Process chiller</option>
+      </select>
+      <label for="lang">Language</label>
+      <select id="lang">
+        <option value="hi-IN">हिन्दी / Hinglish</option>
+        <option value="te-IN">తెలుగు / Telugu</option>
+        <option value="ta-IN">தமிழ் / Tamil</option>
+        <option value="en-IN">English</option>
+      </select>
+      <button id="start" class="btn primary">🎙 Start talking</button>
+      <p class="note">Uses your microphone. Audio is processed by Google Gemini on Google Cloud.</p>
+    </section>
+
+    <!-- live session -->
+    <section id="live" class="hidden">
+      <div class="stage">
+        <div id="orb" class="orb connecting"><div class="bars"><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div id="status" class="status">Connecting…</div>
+        <div class="meter"><span id="noise">mic –</span><span id="turns"></span></div>
+      </div>
+      <div id="feed" class="feed"></div>
+      <div class="foot">
+        <input id="typed" type="text" placeholder="No mic? Type here…" maxlength="300">
+        <button id="send" class="btn ghost small">Send</button>
+        <button id="end" class="btn ghost small">End</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/js/app.js" type="module"></script>
+</body>
+</html>

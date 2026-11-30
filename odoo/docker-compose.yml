@@ -1,0 +1,29 @@
+# Odoo Community 18 (Maintenance + Inventory) for Saathi's real CMMS integration.
+# Runs on a small Compute Engine VM (e2-medium). See docs/DEPLOY.md.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?set PG_PASSWORD in odoo/.env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    restart: unless-stopped
+  odoo:
+    image: odoo:18
+    depends_on: [db]
+    environment:
+      HOST: db
+      USER: odoo
+      PASSWORD: ${PG_PASSWORD}
+    ports: ["8069:8069"]
+    volumes: [odoodata:/var/lib/odoo]
+    restart: unless-stopped
+  caddy:            # automatic HTTPS in front of Odoo (needs a DNS name, e.g. <ip>.sslip.io)
+    image: caddy:2
+    depends_on: [odoo]
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${ODOO_HOST:?set ODOO_HOST} --to odoo:8069
+    volumes: [caddydata:/data]
+    restart: unless-stopped
+volumes: {pgdata: {}, odoodata: {}, caddydata: {}}

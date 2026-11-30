@@ -1,0 +1,106 @@
+"""Simulated Gemini Live session: verifies the bridge wiring for the hero flow without network."""
+import asyncio
+import json
+
+from google.genai import types
+
+from app.agent.tools import ToolContext
+from app.core.config import get_settings
+from app.live.bridge import LiveBridge
+from app.retrieval.search import HybridIndex
+
+
+class FakeWS:
+    def __init__(self):
+        self.sent_text, self.sent_bytes = [], []
+
+    async def send_text(self, t):
+        self.sent_text.append(json.loads(t))
+
+    async def send_bytes(self, b):
+        self.sent_bytes.append(b)
+
+
+def msg(**kw):
+    return types.LiveServerMessage(**kw)
+
+
+def user(text):
+    return msg(server_content=types.LiveServerContent(input_transcription=types.Transcription(text=text)))
+
+
+def audio():
+    return msg(server_content=types.LiveServerContent(model_turn=types.Content(
+        role="model", parts=[types.Part(inline_data=types.Blob(data=b"\x00\x01" * 100, mime_type="audio/pcm"))])))
+
+
+def call(name, args, cid):
+    return msg(tool_call=types.LiveServerToolCall(function_calls=[types.FunctionCall(id=cid, name=name, args=args)]))
+
+
+def done():
+    return msg(server_content=types.LiveServerContent(turn_complete=True))
+
+
+class FakeSession:
+    def __init__(self, turns):
+        self.turns = turns
+        self.tool_responses = []
+        self.realtime_text = []
+
+    async def receive(self):
+        while not self.turns:
+            await asyncio.sleep(0.01)
+        for m in self.turns.pop(0):
+            yield m
+
+    async def send_tool_response(self, function_responses):
+        self.tool_responses.append(function_responses)
+
+    async def send_realtime_input(self, text=None, **_):
+        if text:
+            self.realtime_text.append(text)
+
+
+async def test_hero_flow_through_bridge():
+    ws = FakeWS()
+    b = LiveBridge(ws, HybridIndex(get_settings().corpus_dir, None))
+    b.ctx = ToolContext(session_id=b.sid, language="hi-IN", machine="AC-30", technician="Ravi")
+    s = FakeSession([
+        [user("Line 3 compressor phir se overheat ho raha hai"),
+         call("search_knowledge", {"question_original": "compressor overheat", "query_en": "AC-30 overheating"}, "c1")],
+        [audio(), done()],
+        [user("belt check karo, spare hai?"), call("check_spares", {"part_query": "BLT-AC30"}, "c2")],
+        [call("propose_action", {"action": "create_work_order", "machine": "AC-30",
+                                 "title": "AC-30 overheating: replace fan belt", "description": "SOP-14 step 4"}, "c3")],
+        [done(), user("haan bana do")],
+    ])
+    task = asyncio.create_task(b._gemini_to_browser(s))
+    await asyncio.sleep(0.3)
+    pending_id = s.tool_responses[-1][0].response["pending_id"]
+    s.turns.append([call("confirm_action", {"pending_id": pending_id}, "c4"), done()])
+    await asyncio.sleep(0.3)
+    task.cancel()
+
+    names = [r[0].name for r in s.tool_responses]
+    assert names == ["search_knowledge", "check_spares", "propose_action", "confirm_action"]
+    assert s.tool_responses[0][0].response["citations"]
+    assert s.tool_responses[1][0].response["items"][0]["qty"] == 6
+    final = s.tool_responses[3][0].response
+    assert final["ok"] and final["result"]["ref"].startswith("WO-")
+    assert ws.sent_bytes, "audio must be forwarded to the browser"
+    kinds = [m["type"] for m in ws.sent_text]
+    assert "transcript" in kinds and "tool" in kinds and "turn_complete" in kinds
+    assert b.m.server_latency_ms, "server-side latency should be measured"
+
+
+async def test_spoken_hazard_triggers_safety_without_model():
+    ws = FakeWS()
+    b = LiveBridge(ws, HybridIndex(get_settings().corpus_dir, None))
+    b.ctx = ToolContext(session_id=b.sid, language="hi-IN", machine="AC-30")
+    s = FakeSession([[user("compressor room mein dhuan aa raha hai"), done()]])
+    task = asyncio.create_task(b._gemini_to_browser(s))
+    await asyncio.sleep(0.2)
+    task.cancel()
+    assert any(m["type"] == "safety" for m in ws.sent_text)
+    assert s.realtime_text and "G-1" in s.realtime_text[0]
