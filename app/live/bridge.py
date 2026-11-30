@@ -60,6 +60,7 @@ class LiveBridge:
         self.closed = asyncio.Event()
         self.user_turn_text = ""
         self.model_turn_text = ""
+        self.tool_ran = False   # Live ends the turn at a tool call, before the post-tool reply
         self.last_user_speech_ts: float | None = None
         self.awaiting_first_audio = False
         self.resumption_handle: str | None = None
@@ -192,6 +193,7 @@ class LiveBridge:
                         await self._on_turn_complete()
 
                 if msg.tool_call:
+                    self.tool_ran = True
                     responses = []
                     for fc in msg.tool_call.function_calls or []:
                         await self.send_json(type="tool", name=fc.name, status="running")
@@ -220,6 +222,13 @@ class LiveBridge:
                          f"{safety.message_for(rule, self.ctx.language)}")
 
     async def _on_turn_complete(self) -> None:
+        if self.tool_ran:
+            # Gemini Live closes the turn at the tool call; the spoken answer to the tool result
+            # arrives in the next turn (with no user text). Keep accumulating so the logged turn
+            # holds the filler + the real answer instead of an empty "Saathi:".
+            self.tool_ran = False
+            await self.send_json(type="turn_complete", metrics=self.m.summary())
+            return
         if self.user_turn_text:
             self.m.turns += 1
             bus.publish("turn", self.sid, user=self.user_turn_text.strip(), saathi=self.model_turn_text.strip())

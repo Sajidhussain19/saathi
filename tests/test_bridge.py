@@ -104,3 +104,29 @@ async def test_spoken_hazard_triggers_safety_without_model():
     task.cancel()
     assert any(m["type"] == "safety" for m in ws.sent_text)
     assert s.realtime_text and "G-1" in s.realtime_text[0]
+
+
+def said(text):
+    return msg(server_content=types.LiveServerContent(output_transcription=types.Transcription(text=text)))
+
+
+async def test_turn_log_keeps_reply_spoken_after_a_tool(monkeypatch):
+    """Live ends the turn at the tool call; the post-tool answer must not be dropped from the log."""
+    import app.live.bridge as bridge
+    events = []
+    monkeypatch.setattr(bridge.bus, "publish", lambda kind, sid, **kw: events.append((kind, kw)))
+    ws = FakeWS()
+    b = LiveBridge(ws, HybridIndex(get_settings().corpus_dir, None))
+    b.ctx = ToolContext(session_id=b.sid, language="hi-IN", machine="AC-30")
+    s = FakeSession([
+        [user("BLT-AC30 store mein hai?"), said("Ek second. "), call("check_spares", {"part_query": "BLT-AC30"}, "c1"), done()],
+        [said("Haan, 6 belt Store B mein hain."), audio(), done()],
+    ])
+    task = asyncio.create_task(b._gemini_to_browser(s))
+    await asyncio.sleep(0.3)
+    task.cancel()
+    turns = [kw for kind, kw in events if kind == "turn"]
+    assert len(turns) == 1
+    assert turns[0]["user"] == "BLT-AC30 store mein hai?"
+    assert "6 belt" in turns[0]["saathi"] and turns[0]["saathi"].startswith("Ek second")
+    assert b.m.turns == 1
