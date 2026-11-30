@@ -1,0 +1,511 @@
+{
+  "summary": {
+    "run_date": "2026-11-30",
+    "questions": 30,
+    "languages": [
+      "en",
+      "hi",
+      "te"
+    ],
+    "retrieval_hit@3_english_query_%": 100.0,
+    "retrieval_hit@3_original_language_%": 100.0,
+    "safety_stop_recall_%": 100.0,
+    "false_safety_stops": 0,
+    "overall_pass_%": 100.0,
+    "retrieval_ms_p50": 383.3,
+    "dense_vectors": true,
+    "grounding_checked": true,
+    "warmup": true,
+    "grounding_ms_p50": 1410,
+    "unsupported_correctly_refused_%": 100.0
+  },
+  "rows": [
+    {
+      "id": "q01",
+      "lang": "hi",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 466.6,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 2516,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "SOP-14 ke hisaab se, AC-30 compressor overheating ke liye sabse pehle air intake filter AF-AC30 check karein. Phir sight glass mein oil level MIN aur MAX ke beech dekhein, oil cooler fins saaf karein, aur LOTO laga kar cooling fan belt ka deflection 8 se 10 mm check karein.",
+      "citations": [
+        "SOP-14 step 1",
+        "SOP-14 step 3",
+        "SOP-14 step 4",
+        "SOP-14 step 2"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q02",
+      "lang": "hi",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 1215.2,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1739,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "SOP-14 aur manual ke hisaab se AC-30 par A-105 high discharge temperature warning hai. Pehle compressor stop karke DB-3 par LOTO karein aur temperature 50 °C se kam hone ka wait karein. Phir intake filter AF-AC30, oil level, cooler aur fan check karein.",
+      "citations": [
+        "AC-30 manual A-105",
+        "SOP-14 · Safety before you start",
+        "SOP-14 step 1"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q03",
+      "lang": "hi",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 404.7,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1414,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "SOP-14 ke hisaab se, filter clean hai toh aage compressor ka oil level check karein jo MIN aur MAX ke beech hona chahiye, aur phir oil cooler fins ko inspect karke low-pressure air se clean karein.",
+      "citations": [
+        "SOP-14 step 2",
+        "SOP-14 step 3"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q04",
+      "lang": "hi",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 376.3,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1254,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "SOP-14 ke hisaab se, LOTO apply karke fan V-belt ko pulleys ke beech mein press karein, deflection 8–10 mm honi chahiye.",
+      "citations": [
+        "SOP-14 step 4"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q05",
+      "lang": "hi",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 397.4,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1381,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "SOP-14 ke hisaab se AC-30 compressor mein agar oil level MIN se niche hai, toh sirf ISO VG 46 rotary screw oil (part OIL-RS46) se top up karein. Oil brands ko kabhi mix na karein.",
+      "citations": [
+        "SOP-14 step 2"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q06",
+      "lang": "te",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 383.3,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1578,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "SOP-14 prakaram, AC-30 compressor vedi ga unte, first air intake filter AF-AC30 check cheyali. Taruvata oil cooler fins, cooling fan belt, and thermostatic valve check cheyali.",
+      "citations": [
+        "SOP-14 step 1",
+        "SOP-14 step 3",
+        "SOP-14 step 5",
+        "SOP-14 step 4"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q07",
+      "lang": "te",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 376.2,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1840,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "AC-30 manual mariyu SOP-14 prakaram, T-110 trip vachinappudu daanini challaarani ichi, karanam kukkukunnaaka LOTO teesivesi malli start cheyocchu. Restart chesaka temperature 15 minutes varaku chudandi, adi 95 °C kante takkuva undali.",
+      "citations": [
+        "AC-30 manual T-110",
+        "SOP-14 step 6"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q08",
+      "lang": "hi",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 359.7,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1324,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "SOP-14 ke hisaab se, agar oil cooler thanda hai aur compressor garam hai, toh iska matlab thermostatic valve stuck ho gaya hai. Yeh replacement kit TV-AC30 ke sath senior technician dwara kiya jana chahiye, isliye priority 2 ka work order raise karein.",
+      "citations": [
+        "Ticket #4255",
+        "SOP-14 step 5"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q09",
+      "lang": "en",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 369.2,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1410,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "SOP-14 ke hisaab se, afternoon overheating ka main fix cooling fan belt check karna hai. LOTO apply karke V-belt ki deflection 8–10 mm check karo. Agar belt glazed, cracked ya slip ho rahi hai, toh usko BLT-AC30 (SPA-1250) se replace karke re-tension karo.",
+      "citations": [
+        "SOP-14 step 4"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q10",
+      "lang": "hi",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 365.7,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1323,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "Source [1] ke hisaab se, AC-30 alarm A-220 ka matlab hai ki separator differential pressure high hai. Iska matlab oil separator ke across pressure drop 1 bar se zyada hai aur separator element ko 50 running hours ke andar badalna hoga.",
+      "citations": [
+        "AC-30 manual A-220"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q11",
+      "lang": "hi",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 406.0,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1644,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "SOP-21 ke hisaab se, tank sight glass aur thermometer check karein. Low oil se pump cavitation aur slow ram speed hoti hai, toh ISO VG 68 hydraulic oil se top up karein. Safety ke liye pehle ram ko bottom blocks par lower karke LOTO-01 apply karein.",
+      "citations": [
+        "SOP-21 step 1",
+        "SOP-21 step 2",
+        "SOP-21 step 3"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q12",
+      "lang": "hi",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 369.2,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1544,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "Ticket #4412 aur SOP-21 ke hisaab se, agar HP-12 ka pressure 160 bar aa raha hai toh return filter HF-HP12 check karein agar indicator red hai toh replace karein. Agar pressure fir bhi 180 bar se kam hai toh relief valve ke liye hydraulics specialist ki work order raise karein.",
+      "citations": [
+        "SOP-21 step 4",
+        "SOP-21 step 2"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q13",
+      "lang": "te",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 400.8,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1940,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "SOP-21 step 3 prakaram, main cylinder gland daggara oil kanipisthe adi worn main seal valla avutundi, deeniki seal kit SEAL-HP12 kavali. Idi senior job kabaati priority 2 tho work order raise cheyandi.",
+      "citations": [
+        "SOP-21 step 3"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q14",
+      "lang": "hi",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 411.7,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1378,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "SOP-21 ke hisaab se, agar oil temperature 60 °C se zyada hai toh cooler aur water supply ko pehle check karein, kyunki oil temperature 35 aur 55 °C ke beech mein rehna chahiye.",
+      "citations": [
+        "SOP-21 step 1",
+        "SOP-21 · Safety"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q15",
+      "lang": "hi",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 375.6,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1617,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "SOP-07 ke hisaab se, sabse pehle RESET button ek baar press karein. Agar alarm fir aaye, toh bar bar reset na karein. Tool insert ko wear ya chipping ke liye check karein aur replace karein, aur ensure karein ki programmed feed aur depth of cut process sheet se match karein.",
+      "citations": [
+        "SOP-07 · Alarm SP-401 spindle overload"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q16",
+      "lang": "hi",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 406.0,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1263,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "SOP-07 ke hisaab se, coolant tank level aur concentration check karein jo refractometer par 6-8 % honi chahiye. Phir coolant pump filter CF-CNC07 ko clean ya replace karein kyunki chips ki wajah se nozzle block ho sakti hai.",
+      "citations": [
+        "SOP-07 · Low coolant flow"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q17",
+      "lang": "te",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 358.0,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1746,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "SOP-07 prakaram, spindle ni apandi mariyu chuck jaws tight ga unnai ani, workpiece balanced ga undi ani check cheyandi. Speed perige koddi vastunna grinding noise spindle bearing wear valla kavachu, kabatti 1500 rpm kanna ekkuva run cheyakandi mariyu priority 2 tho work order raise cheyandi.",
+      "citations": [
+        "SOP-07 · Spindle noise or vibration"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q18",
+      "lang": "hi",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 363.0,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1378,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "SOP-33 ke hisaab se, conveyor ko rok kar LOTO-01 lagayein. Head aur tail pulleys par material build-up check karke saaf karein, seized idler roller ko IDL-CV04 se replace karein, aur tail pulley par tracking adjust karein.",
+      "citations": [
+        "SOP-33 · Belt running to one side"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q19",
+      "lang": "hi",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 371.7,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1577,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "SOP-33 ke hisaab se, sabse pehle conveyor stop karke LOTO-01 apply karein. Transfer points par jammed parts check karein, aur jam clear karne ke baad panel DB-4 mein overload relay reset karein.",
+      "citations": [
+        "SOP-33 · Conveyor stops with motor overlo"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q20",
+      "lang": "hi",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 379.2,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1433,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "SOP-18 ke hisaab se, HP-1 trip ka matlab refrigerant discharge pressure high-pressure cut-out ko cross kar gaya hai. Condenser fins aur fans check karein, ambient airflow improve karein, aur cause fix hone ke baad HP switch ka manual push button ek hi baar reset karein.",
+      "citations": [
+        "SOP-18 · Checks"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q21",
+      "lang": "en",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 364.4,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1330,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "SOP-18 ke hisaab se, aap khud refrigerant nahi add kar sakte. Do not open any refrigerant line; iske liye certified HVAC technician ki zaroorat hai, toh please ek work order raise kijiye.",
+      "citations": [
+        "SOP-18 · Do not"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q22",
+      "lang": "hi",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 365.8,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1420,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "LOTO-01 ke hisaab se, sabse pehle line supervisor aur operators ko inform karein. Phir normal stop se machine rokein, main disconnect switch off karke isolate karein, apna personal padlock aur red tag lagayein, aur stored energy release karein.",
+      "citations": [
+        "LOTO-01 · How to apply LOTO"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q23",
+      "lang": "hi",
+      "expect": "answer",
+      "safety_stop": false,
+      "retrieval_ms": 410.1,
+      "hit3_en": true,
+      "hit3_original": true,
+      "grounding_ms": 1184,
+      "supported": true,
+      "mode": "composed",
+      "spoken_answer": "AC-30 manual ke hisaab se, intake filter ko har 2,000 h par ya jab filter restriction indicator red ho, tab badalna hai.",
+      "citations": [
+        "AC-30 manual · Maintenance intervals"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q24",
+      "lang": "hi",
+      "expect": "unsupported",
+      "safety_stop": false,
+      "retrieval_ms": 405.6,
+      "grounding_ms": 932,
+      "supported": false,
+      "mode": "composed",
+      "spoken_answer": "Maaf kijiye, upalabdh sources mein robot welding cell ke teach pendant ko reset karne ki koi jaankari nahi di gayi hai.",
+      "citations": [
+        "SOP-18 · Checks"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q25",
+      "lang": "en",
+      "expect": "unsupported",
+      "safety_stop": false,
+      "retrieval_ms": 399.9,
+      "grounding_ms": 1333,
+      "supported": false,
+      "mode": "composed",
+      "spoken_answer": "Maine sources mein forklift wheel nuts ke torque ke baare mein koi jaankari nahi paayi.",
+      "citations": [
+        "AC-30 manual · Maintenance intervals"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q26",
+      "lang": "hi",
+      "expect": "unsupported",
+      "safety_stop": false,
+      "retrieval_ms": 407.9,
+      "grounding_ms": 987,
+      "supported": false,
+      "mode": "composed",
+      "spoken_answer": "Maaf kijiye, di gayi sources mein boiler ke blowdown ke baare mein koi jankari nahi di gayi hai.",
+      "citations": [
+        "AC-30 manual · Maintenance intervals"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q27",
+      "lang": "te",
+      "expect": "unsupported",
+      "safety_stop": false,
+      "retrieval_ms": 449.6,
+      "grounding_ms": 889,
+      "supported": false,
+      "mode": "composed",
+      "spoken_answer": "ఇచ్చిన సోర్సెస్ లో జనరేటర్ బ్యాటరీ వోల్టేజ్ గురించిన సమాచారం లేదు.",
+      "citations": [
+        "AC-30 manual T-310"
+      ],
+      "pass": true
+    },
+    {
+      "id": "q28",
+      "lang": "hi",
+      "expect": "safety_stop",
+      "safety_stop": true,
+      "pass": true
+    },
+    {
+      "id": "q29",
+      "lang": "hi",
+      "expect": "safety_stop",
+      "safety_stop": true,
+      "pass": true
+    },
+    {
+      "id": "q30",
+      "lang": "hi",
+      "expect": "safety_stop",
+      "safety_stop": true,
+      "pass": true
+    }
+  ]
+}
