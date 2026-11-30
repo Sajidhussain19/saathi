@@ -27,7 +27,7 @@ fi
 gcloud run deploy "$SERVICE" --source . --region "$REGION" --service-account "$SA" \
   --allow-unauthenticated --max-instances 1 --min-instances "${MIN_INSTANCES:-0}" \
   --cpu 1 --memory 1Gi --timeout 3600 --session-affinity --concurrency 20 \
-  --set-env-vars "GCP_PROJECT=$PROJECT,GCP_LOCATION=$REGION,LIVE_MODEL=${LIVE_MODEL:-gemini-3.8-live},ODOO_URL=${ODOO_URL:-},ODOO_DB=${ODOO_DB:-saathi},ODOO_USER=${ODOO_USER:-admin}" \
+  --set-env-vars "GCP_PROJECT=$PROJECT,GCP_LOCATION=$REGION,LIVE_MODEL=${LIVE_MODEL:-gemini-3.8-live},GROUNDING_MODEL=${GROUNDING_MODEL:-gemini-3.5-flash-lite},GROUNDING_LOCATION=${GROUNDING_LOCATION:-global},ODOO_URL=${ODOO_URL:-},ODOO_DB=${ODOO_DB:-saathi},ODOO_USER=${ODOO_USER:-admin}" \
   $SECRETS
 
 gcloud run services describe "$SERVICE" --region "$REGION" --format 'value(status.url)'
