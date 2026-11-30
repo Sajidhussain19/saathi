@@ -11,7 +11,7 @@ Odoo** after a spoken "haan". When the machine is fixed, it captures what worked
 Browser (PWA, mic 16 kHz) ──WebSocket──► FastAPI on Cloud Run ──► Gemini 3.8 Live (Vertex AI, us-central1)
       ▲  24 kHz audio, transcript,              │  tool calls
       │  citations, action cards                ├─► search_knowledge: safety rules → BM25 + Gemini embeddings (RRF)
-      │                                         │                     → Gemini Flash compose + verify (cited, JSON)
+      │                                         │                     → Gemini Flash-Lite compose + verify (cited, JSON)
 Supervisor console ◄── SSE events ──────────────├─► check_spares / propose_action → confirm_action ─► Odoo (JSON-RPC)
                                                 └─► capture_fix → review queue → approved → searchable
 ```
@@ -42,6 +42,21 @@ pytest -q                       # 20 tests incl. a simulated Live session of the
 python -m eval.run_eval         # frozen 30-question set (hi / te / en): retrieval + safety
 python -m eval.run_eval --grounding   # also checks Gemini-composed answers (costs a few rupees)
 ```
+
+## Models and regions
+| Job | Model | Vertex location |
+|---|---|---|
+| Voice (native audio in/out) | `gemini-3.8-live` | `us-central1` |
+| Embeddings (dense search) | `gemini-embedding-001` | `us-central1` |
+| Grounded answer (compose + verify, 3 s budget) | `gemini-3.5-flash-lite` | `global` |
+
+Why the split (measured 30 Nov 2026, project `saathi-yantra-vaani`):
+* Flash text models return **404 in `us-central1`** for this project and answer only at `global`;
+  embeddings are the opposite. Hence the separate `GROUNDING_LOCATION` setting.
+* Latency of one grounding call (single timed call each): `gemini-3.5-flash-lite` 1.3 s,
+  `gemini-3.5-flash` (thinking minimal) 3.7 s, `gemini-3.8-flash` 6.7 s (thinking low) to 16 s
+  (default). Only flash-lite fits the 3 s budget; over the 30-question eval its p50 was 1.5 s.
+* The first grounding call after a cold start took ~5.6 s, so the server warms both clients at startup.
 
 ## Deploy
 See [docs/DEPLOY.md](docs/DEPLOY.md): Cloud Run (HTTPS) in one command, Odoo on a small VM, secrets in Secret Manager.
