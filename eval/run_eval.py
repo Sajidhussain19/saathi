@@ -10,6 +10,7 @@ Measures, per question:
 Usage:
   python -m eval.run_eval                 # retrieval + safety only (offline, no cost)
   python -m eval.run_eval --grounding     # also calls Gemini (needs GCP_PROJECT, costs a few rupees)
+  python -m eval.run_eval --grounding --warmup   # same, after one untimed warm-up call (like the server)
 Writes eval/report.json and prints a summary table.
 """
 import argparse
@@ -34,12 +35,17 @@ def hit_at(hits, expected, k=3) -> bool:
     return any(e in got for e in expected)
 
 
-async def main(grounding: bool) -> None:
+async def main(grounding: bool, warmup: bool = False) -> None:
     s = get_settings()
     import os
     os.chdir(ROOT)
     index = HybridIndex(s.corpus_dir, s.index_path, embedder=embed if s.gcp_project else None)
     qs = [json.loads(line) for line in (ROOT / "eval/questions.jsonl").read_text(encoding="utf-8").splitlines()]
+    if warmup and s.gcp_project:
+        # Untimed: mirrors the server, which warms embedding + grounding clients at startup.
+        w = index.search("compressor overheating", k=2)
+        if grounding:
+            await compose_grounded_answer("compressor overheating", "", "en-IN", w)
     rows = []
     for q in qs:
         r = {"id": q["id"], "lang": q["lang"], "expect": q["expect"]}
@@ -76,6 +82,7 @@ async def main(grounding: bool) -> None:
 
     answers = [x for x in rows if x["expect"] == "answer"]
     summary = {
+        "run_date": time.strftime("%Y-%m-%d"),
         "questions": len(rows),
         "languages": sorted({x["lang"] for x in rows}),
         "retrieval_hit@3_english_query_%": rate("hit3_en", answers),
@@ -86,6 +93,7 @@ async def main(grounding: bool) -> None:
         "retrieval_ms_p50": statistics.median([x["retrieval_ms"] for x in rows if "retrieval_ms" in x]),
         "dense_vectors": index.vectors is not None,
         "grounding_checked": grounding,
+        "warmup": warmup,
     }
     if grounding:
         g = [x["grounding_ms"] for x in rows if "grounding_ms" in x]
@@ -101,4 +109,7 @@ async def main(grounding: bool) -> None:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--grounding", action="store_true")
-    asyncio.run(main(ap.parse_args().grounding))
+    ap.add_argument("--warmup", action="store_true",
+                    help="one untimed embedding+grounding call first, like the server's startup warm-up")
+    a = ap.parse_args()
+    asyncio.run(main(a.grounding, a.warmup))
