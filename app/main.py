@@ -32,6 +32,7 @@ app = FastAPI(title="Saathi", version="0.1.0")
 app.mount("/static", StaticFiles(directory=WEB), name="static")
 
 _active: dict[str, int] = defaultdict(int)
+_bg: set = set()   # keep references to background tasks so they are not garbage-collected
 
 
 async def _warm_up() -> None:
@@ -147,6 +148,10 @@ async def live(ws: WebSocket):
         if not settings.gcp_project:
             await ws.send_text(json.dumps({"type": "error", "message": "Server is missing GCP_PROJECT."}))
             return
+        # Re-warm per session: after an idle gap the startup warm-up has gone cold and the
+        # first grounding call timed out (seen 30 Nov: 4.9 s tool call, 40 min after startup).
+        _bg.add(t := asyncio.create_task(_warm_up()))
+        t.add_done_callback(_bg.discard)
         await LiveBridge(ws, index).run()
     except WebSocketDisconnect:
         pass
