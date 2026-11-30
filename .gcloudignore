@@ -1,0 +1,9 @@
+# Files never uploaded to Cloud Build by `gcloud run deploy --source .`
+.git
+.gitignore
+.env
+odoo/.env
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
