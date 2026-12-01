@@ -110,7 +110,9 @@ async def test_steps_done_gives_composer_full_sop_in_order(runner, ctx, monkeypa
 
     await runner.run("search_knowledge", {"question_original": "AC-30 overheat", "query_en": "AC-30 overheating",
                                           "machine": "AC-30"}, ctx)
-    assert seen["steps_done"] == [] and len(seen["cites"]) == get_settings().top_k
+    assert seen["steps_done"] == []
+    first = [c for c in seen["cites"] if c.startswith("SOP-14 step")]
+    assert first == [f"SOP-14 step {n}" for n in range(1, 7)], "first answer must not skip a step either"
 
 
 def test_grounding_prompt_carries_steps_done():

@@ -172,8 +172,7 @@ class ToolRunner:
         steps_done = [str(s)[:120] for s in steps_done][:10]
 
         hits = self.index.search(query, k=get_settings().top_k, machine=machine)
-        if steps_done:
-            hits = self._sop_in_order(hits)
+        hits = self._sop_in_order(hits)   # always: the step list must not skip a step
         answer = await compose_grounded_answer(question, machine, language, hits, steps_done=steps_done)
         bus.publish("answer", ctx.session_id, question=question, query=query, machine=machine,
                     supported=answer.get("supported"), mode=answer.get("mode"),
@@ -194,8 +193,9 @@ class ToolRunner:
         return out
 
     def _sop_in_order(self, hits: list, extra: int = 2) -> list:
-        """Mid-procedure: give the composer the top SOP's chunks in document order, so it can pick the
-        next undone step. Retrieval alone may miss a step (30 Nov: SOP-14 step 2 was not in the top 5)."""
+        """Give the composer the top SOP's chunks in document order, so its step list never skips a step
+        and it can pick the next undone one. Retrieval alone missed SOP-14 step 2 (top 5 = 1, 5, 3, 6, 4),
+        and the Live model then walked that list without searching again (1 Dec text test)."""
         top = next((h for h in hits if h.chunk.kind == "sop"), None)
         if top is None:
             return hits

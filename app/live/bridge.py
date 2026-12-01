@@ -19,7 +19,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 
 from ..agent import safety
 from ..agent.gemini import client
-from ..agent.tools import TOOL_DECLARATIONS, ToolContext, ToolRunner
+from ..agent.tools import AFFIRM, NEGATE, TOOL_DECLARATIONS, ToolContext, ToolRunner
 from ..core.config import get_settings
 from ..core.events import bus
 from ..core.metrics import metrics
@@ -61,6 +61,8 @@ class LiveBridge:
         self.user_turn_text = ""
         self.model_turn_text = ""
         self.tool_ran = False   # Live ends the turn at a tool call, before the post-tool reply
+        self.utterance_ts = 0.0  # when the technician last said something (voice or text)
+        self.nudged: set[str] = set()  # pending ids we already reminded the model about
         self.last_user_speech_ts: float | None = None
         self.awaiting_first_audio = False
         self.resumption_handle: str | None = None
@@ -156,6 +158,7 @@ class LiveBridge:
                         bus.publish("latency", self.sid, ms=round(data["ms"]), noise=data.get("noise_db"))
                 elif data.get("type") == "text" and data.get("text"):
                     self.ctx.last_user_utterance = data["text"]
+                    self.utterance_ts = time.time()
                     await session.send_realtime_input(text=data["text"][:500])
                 elif data.get("type") == "stop":
                     raise WebSocketDisconnect()
@@ -163,6 +166,7 @@ class LiveBridge:
     # ------------------------------------------------------------------ downlink
     async def _gemini_to_browser(self, session) -> str:
         from google.genai import types
+        self.session = self.session or session
         while True:
             async for msg in session.receive():
                 if msg.session_resumption_update and msg.session_resumption_update.new_handle:
@@ -205,6 +209,7 @@ class LiveBridge:
     async def _on_user_text(self, text: str, session) -> None:
         self.user_turn_text += text
         self.ctx.last_user_utterance = self.user_turn_text
+        self.utterance_ts = time.time()
         self.last_user_speech_ts = time.time()
         self.awaiting_first_audio = True
         await self.send_json(type="transcript", role="user", text=text)
@@ -229,12 +234,32 @@ class LiveBridge:
             self.tool_ran = False
             await self.send_json(type="turn_complete", metrics=self.m.summary())
             return
+        await self._check_unconfirmed_yes()
         if self.user_turn_text:
             self.m.turns += 1
             bus.publish("turn", self.sid, user=self.user_turn_text.strip(), saathi=self.model_turn_text.strip())
         self.user_turn_text = ""
         self.model_turn_text = ""
         await self.send_json(type="turn_complete", metrics=self.m.summary())
+
+
+    async def _check_unconfirmed_yes(self) -> None:
+        """Deterministic guard (1 Dec text test): the technician said yes to a pending action, the
+        model said "work order ban gaya" but never called confirm_action, so nothing was saved.
+        If a turn ends like that, tell the model it is NOT saved and to call confirm_action now.
+        confirm_action's own gate still checks the transcript, so this adds no new write path."""
+        said = self.ctx.last_user_utterance if self.ctx else ""
+        if not said or not AFFIRM.search(said) or NEGATE.search(said):
+            return
+        for pid, p in list(self.ctx.pending.items()):
+            if pid in self.nudged or self.utterance_ts <= p.created:
+                continue   # already reminded, or the "yes" was the request that created it
+            self.nudged.add(pid)
+            bus.publish("guard_unconfirmed_yes", self.sid, pending_id=pid, heard=said)
+            await self.session.send_realtime_input(text=(
+                f"[SYSTEM CHECK] The technician said yes to pending action {pid}, but confirm_action was "
+                f"NOT called, so NOTHING is saved yet. Call confirm_action with pending_id={pid} now. "
+                f"Never say it is created until confirm_action returns ok."))
 
 
 def _ui_summary(name: str, result: dict) -> dict:

@@ -1,5 +1,6 @@
 """Simulated Gemini Live session: verifies the bridge wiring for the hero flow without network."""
 import asyncio
+import time
 import json
 
 from google.genai import types
@@ -130,3 +131,35 @@ async def test_turn_log_keeps_reply_spoken_after_a_tool(monkeypatch):
     assert turns[0]["user"] == "BLT-AC30 store mein hai?"
     assert "6 belt" in turns[0]["saathi"] and turns[0]["saathi"].startswith("Ek second")
     assert b.m.turns == 1
+
+
+async def _bridge_with_pending():
+    from app.agent.tools import Pending
+    ws = FakeWS()
+    b = LiveBridge(ws, HybridIndex(get_settings().corpus_dir, None))
+    b.ctx = ToolContext(session_id=b.sid, language="hi-IN", machine="AC-30")
+    p = Pending(id="p1", action="create_work_order", args={"machine": "AC-30", "title": "belt", "description": "",
+                                                           "priority": 1}, created=time.time() - 5)
+    b.ctx.pending[p.id] = p
+    return b, p
+
+
+async def test_yes_without_confirm_action_is_caught():
+    """1 Dec: model said 'work order create kar diya' after 'haan' but never called confirm_action."""
+    b, p = await _bridge_with_pending()
+    s = FakeSession([[user("Haan, bana do."), said("Work order create kar diya gaya hai."), done()]])
+    task = asyncio.create_task(b._gemini_to_browser(s))
+    await asyncio.sleep(0.3)
+    task.cancel()
+    assert s.realtime_text and "confirm_action" in s.realtime_text[-1] and "p1" in s.realtime_text[-1]
+    assert "p1" in b.ctx.pending, "the guard must not execute anything itself"
+
+
+async def test_guard_ignores_the_request_that_created_the_pending_action():
+    b, p = await _bridge_with_pending()
+    b.ctx.last_user_utterance, b.utterance_ts = "Work order bana do.", p.created - 1   # said before propose
+    await b._check_unconfirmed_yes()
+    b.ctx.last_user_utterance, b.utterance_ts = "nahi, ruko", p.created + 1          # a no is never nudged
+    b.session = FakeSession([])
+    await b._check_unconfirmed_yes()
+    assert not b.session.realtime_text and not b.nudged
