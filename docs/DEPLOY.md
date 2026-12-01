@@ -31,34 +31,54 @@ On Windows, `deploy.sh` needs bash: run it in Cloud Shell or Git Bash, or run th
 On demo/recording days set `MIN_INSTANCES=1` to avoid cold starts, then back to 0.
 
 ## 2. Odoo (the real CMMS + inventory) — about 30 minutes
+Reserve a **static IP** first, so the `<ip>.sslip.io` URL (and its HTTPS certificate and Cloud Run's
+`ODOO_URL`) survive stopping and starting the VM. A reserved IP costs a little while the VM is stopped.
 ```bash
-gcloud compute instances create saathi-odoo --zone us-central1-a --machine-type e2-medium \
-  --image-family debian-12 --image-project debian-cloud --boot-disk-size 20GB \
-  --tags http-server,https-server
+gcloud compute addresses create saathi-odoo-ip --region us-central1
+IP=$(gcloud compute addresses describe saathi-odoo-ip --region us-central1 --format='value(address)')
+gcloud compute instances create saathi-odoo --zone us-central1-a --machine-type e2-medium   --image-family debian-12 --image-project debian-cloud --boot-disk-size 20GB   --tags http-server,https-server --address "$IP"
 gcloud compute firewall-rules create allow-web --allow tcp:80,tcp:443 --target-tags http-server,https-server
+gcloud compute scp odoo/docker-compose.yml saathi-odoo:docker-compose.yml --zone us-central1-a
 gcloud compute ssh saathi-odoo --zone us-central1-a
-# on the VM:
-sudo apt-get update && sudo apt-get install -y docker.io docker-compose-v2 git
-git clone <your-private-repo-url> saathi && cd saathi/odoo
-cp .env.example .env    # set a long PG_PASSWORD and ODOO_HOST=<VM_EXTERNAL_IP>.sslip.io
-sudo docker compose up -d
+# on the VM (Debian 12 ships Compose v1 as `docker-compose`):
+sudo apt-get update && sudo apt-get install -y docker.io docker-compose
+printf 'PG_PASSWORD=%s
+ODOO_HOST=%s.sslip.io
+' "$(openssl rand -hex 24)" "<IP>" > .env && chmod 600 .env
+sudo docker-compose up -d
 ```
-Then open `https://<VM_EXTERNAL_IP>.sslip.io`, create database **saathi** (admin user), and in
-*Settings → Users → admin → Account Security* create an **API key**.
+PowerShell note: quote comma lists, e.g. `"--tags=http-server,https-server"`, or PowerShell splits them.
 
-Seed machines and spare parts (from your laptop or Cloud Shell):
+**Hardening built into `odoo/docker-compose.yml`:** the public database manager and database list are
+off (`--no-database-list`), only the `saathi` database is served (`--db-filter=(?i)^saathi$`), and
+Odoo has no host port: only Caddy (HTTPS) reaches it. Check: `https://<ip>.sslip.io/web/database/manager`
+must say *"The database manager has been disabled by the administrator"*.
+
+Because the manager is off, create the database from the command line (not re-tested: our own database
+was created in the web UI before the manager was disabled):
 ```bash
-ODOO_URL=https://<ip>.sslip.io ODOO_DB=saathi ODOO_USER=<admin-login-email> ODOO_API_KEY=<key> \
-  python scripts/seed_odoo.py
+sudo docker-compose run --rm odoo odoo -d saathi -i base --without-demo=all --stop-after-init
+sudo docker-compose up -d
 ```
-Store the key as a secret and redeploy:
+Then log in at `https://<ip>.sslip.io` as `admin` / `admin`, **change the password at once**, and under
+your avatar → *My Preferences → Account Security* create an **API key**. The admin login does not need
+to be a real email (Odoo here sends no mail): we use `admin@saathi.local`.
+
+Seed machines and spare parts (from your laptop or Cloud Shell); safe to run twice:
+```bash
+ODOO_URL=https://<ip>.sslip.io ODOO_DB=saathi ODOO_USER=<admin-login> ODOO_API_KEY=<key>   python scripts/seed_odoo.py
+```
+Store the key as a secret (read by the Cloud Run service account only) and redeploy:
 ```bash
 printf '%s' '<key>' | gcloud secrets create odoo-api-key --data-file=-
-ODOO_URL=https://<ip>.sslip.io ODOO_USER=<admin-login-email> PROJECT=<id> ./scripts/deploy.sh
+ODOO_URL=https://<ip>.sslip.io ODOO_USER=<admin-login> PROJECT=<id> ./scripts/deploy.sh
 ```
-The technician app header should now show **Odoo live** (green) instead of DEMO DATA.
+`/api/health` should show `"cmms": {"system": "Odoo", "real": true}` and the technician app header
+**Odoo live** (green) instead of DEMO DATA.
 
-Stop the VM when not working on the project: `gcloud compute instances stop saathi-odoo --zone us-central1-a`.
+Stop the VM when not working on the project (the static IP keeps the URL):
+`gcloud compute instances stop saathi-odoo --zone us-central1-a` — the app then shows *Odoo offline*
+and never pretends a work order was saved.
 
 ## 3. Dense multilingual index (optional, recommended)
 ```bash

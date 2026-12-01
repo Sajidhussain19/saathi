@@ -16,7 +16,10 @@ services:
       HOST: db
       USER: odoo
       PASSWORD: ${PG_PASSWORD}
-    ports: ["8069:8069"]
+    # No public database manager / list; serve only the saathi DB (case-insensitive: ours is "Saathi").
+    # $$ is compose's escape for a literal $.
+    command: ["odoo", "--no-database-list", "--db-filter=(?i)^saathi$$"]
+    # No host port: only Caddy (same Docker network) talks to Odoo on 8069.
     volumes: [odoodata:/var/lib/odoo]
     restart: unless-stopped
   caddy:            # automatic HTTPS in front of Odoo (needs a DNS name, e.g. <ip>.sslip.io)
