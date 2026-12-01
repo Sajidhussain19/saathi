@@ -41,6 +41,14 @@
         <option value="ta-IN">தமிழ் / Tamil</option>
         <option value="en-IN">English</option>
       </select>
+      <label for="mlabel">Measurement label <span class="sub">(optional, for tests)</span></label>
+      <select id="mlabel">
+        <option value="">none</option>
+        <option value="quiet">quiet</option>
+        <option value="70dB">70 dB noise</option>
+        <option value="80dB">80 dB noise</option>
+        <option value="study">time-to-procedure study</option>
+      </select>
       <button id="start" class="btn primary">🎙 Start talking</button>
       <p class="note">Uses your microphone. Audio is processed by Google Gemini on Google Cloud.</p>
     </section>

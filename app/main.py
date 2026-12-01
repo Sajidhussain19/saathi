@@ -85,6 +85,28 @@ async def get_metrics():
     return metrics.summary()
 
 
+EXPORT_COLUMNS = ("ts", "time_utc", "session", "label", "latency_ms", "noise_db")
+
+
+@app.get("/api/metrics/export")
+async def export_metrics(format: str = Query("json", pattern="^(json|csv)$"), label: str | None = None):
+    """Per-turn measurements (browser end-of-speech -> first audio). Since the last restart only;
+    for older data use Cloud Logging (docs/RESULTS.md)."""
+    import csv
+    import io
+    import time as _t
+    rows = [{**r, "time_utc": _t.strftime("%Y-%m-%dT%H:%M:%SZ", _t.gmtime(r["ts"]))}
+            for r in metrics.export_rows(label)]
+    if format == "csv":
+        buf = io.StringIO()
+        w = csv.DictWriter(buf, fieldnames=EXPORT_COLUMNS, extrasaction="ignore", lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+        return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
+                                 headers={"Content-Disposition": "attachment; filename=saathi-turns.csv"})
+    return {"source": "in-memory since last restart", "count": len(rows), "rows": rows}
+
+
 @app.get("/api/events")
 async def events(request: Request):
     """Server-Sent Events stream for the supervisor console (history first, then live)."""

@@ -22,7 +22,7 @@ from ..agent.gemini import client
 from ..agent.tools import AFFIRM, NEGATE, TOOL_DECLARATIONS, ToolContext, ToolRunner
 from ..core.config import get_settings
 from ..core.events import bus
-from ..core.metrics import metrics
+from ..core.metrics import clean_label, metrics
 from ..integrations.cmms import get_cmms
 from .prompts import GREETING, system_instruction
 
@@ -54,6 +54,7 @@ class LiveBridge:
         self.ws = ws
         self.sid = uuid.uuid4().hex[:8]
         self.m = metrics.get(self.sid)
+        self.label = ""   # optional measurement label (quiet / 70dB / 80dB / study)
         self.tools = ToolRunner(index, self.m)
         self.ctx: ToolContext | None = None
         self.session = None
@@ -87,7 +88,8 @@ class LiveBridge:
             technician=(start.get("technician") or "Technician")[:40],
         )
         cmms = get_cmms()
-        bus.publish("session_start", self.sid, technician=self.ctx.technician, machine=self.ctx.machine,
+        self.label = clean_label(start.get("label"))
+        bus.publish("session_start", self.sid, label=self.label, technician=self.ctx.technician, machine=self.ctx.machine,
                     language=self.ctx.language, cmms=cmms.name, cmms_real=cmms.is_real)
         await self.send_json(type="ready", session=self.sid, cmms={"name": cmms.name, "real": cmms.is_real})
 
@@ -155,7 +157,10 @@ class LiveBridge:
                 if data.get("type") == "latency" and isinstance(data.get("ms"), (int, float)):
                     if 50 < data["ms"] < 20000:
                         self.m.e2e_latency_ms.append(float(data["ms"]))
-                        bus.publish("latency", self.sid, ms=round(data["ms"]), noise=data.get("noise_db"))
+                        row = metrics.record_turn(self.sid, self.label, data["ms"], data.get("noise_db"))
+                        # structured log line = durable copy (gcloud logging read, see docs/RESULTS.md)
+                        bus.publish("latency", self.sid, ms=round(data["ms"]), noise=row["noise_db"],
+                                    label=self.label)
                 elif data.get("type") == "text" and data.get("text"):
                     self.ctx.last_user_utterance = data["text"]
                     self.utterance_ts = time.time()
@@ -237,7 +242,8 @@ class LiveBridge:
         await self._check_unconfirmed_yes()
         if self.user_turn_text:
             self.m.turns += 1
-            bus.publish("turn", self.sid, user=self.user_turn_text.strip(), saathi=self.model_turn_text.strip())
+            bus.publish("turn", self.sid, user=self.user_turn_text.strip(), saathi=self.model_turn_text.strip(),
+                        label=self.label)
         self.user_turn_text = ""
         self.model_turn_text = ""
         await self.send_json(type="turn_complete", metrics=self.m.summary())

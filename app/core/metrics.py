@@ -1,6 +1,7 @@
 """Latency and cost accounting. Numbers shown in the UI come from here, never invented."""
 import statistics
 import time
+from collections import deque
 from dataclasses import dataclass, field
 
 from .config import get_settings
@@ -64,11 +65,33 @@ class SessionMetrics:
         }
 
 
+# Measurement labels a tester can pick on the setup screen (judge feedback #2/#3: noise test, study).
+LABELS = ("", "quiet", "70dB", "80dB", "study")
+
+
+def clean_label(value) -> str:
+    v = str(value or "").strip()
+    return v if v in LABELS else ""
+
+
 class GlobalMetrics:
     """Aggregates across sessions for the console KPI row."""
 
     def __init__(self) -> None:
         self.sessions: dict[str, SessionMetrics] = {}
+        # One row per measured turn, for /api/metrics/export. In memory only; every row is also
+        # logged as a structured "latency" event, so Cloud Logging keeps it across restarts.
+        self.turn_rows: deque[dict] = deque(maxlen=5000)
+
+    def record_turn(self, session: str, label: str, latency_ms: float, noise_db=None, ts: float | None = None) -> dict:
+        row = {"ts": round(ts or time.time(), 3), "session": session, "label": clean_label(label),
+               "latency_ms": round(float(latency_ms), 1),
+               "noise_db": round(float(noise_db), 1) if isinstance(noise_db, (int, float)) else None}
+        self.turn_rows.append(row)
+        return row
+
+    def export_rows(self, label: str | None = None) -> list[dict]:
+        return [r for r in self.turn_rows if label is None or r["label"] == label]
 
     def get(self, sid: str) -> SessionMetrics:
         return self.sessions.setdefault(sid, SessionMetrics())

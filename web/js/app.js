@@ -167,7 +167,7 @@ async function start() {
   ws.binaryType = "arraybuffer";
   state.ws = ws;
   ws.onopen = () => ws.send(JSON.stringify({ type: "start", technician: $("tech").value || "Technician",
-    machine: $("machine").value, language: $("lang").value }));
+    machine: $("machine").value, language: $("lang").value, label: $("mlabel").value }));
   ws.onmessage = (ev) => (typeof ev.data === "string" ? onServer(JSON.parse(ev.data)) : state.playback.port.postMessage(ev.data, [ev.data]));
   ws.onclose = () => { setStatus("Disconnected. Tap End and start again.", "connecting"); stopMic(); };
 

@@ -2,6 +2,11 @@
 
 Rule: every number in the video and deck comes from these runs, with the date and the setup written next to it.
 
+**Tooling:** on the technician setup screen pick a **Measurement label** (quiet / 70 dB / 80 dB / study)
+before each run; every measured turn is stored with it. Afterwards:
+`python scripts/latency_report.py https://<service-url>/api/metrics/export` (or from Cloud Logging, see
+[RESULTS.md](RESULTS.md#raw-data)) prints p50/p95 per label. Results go into [RESULTS.md](RESULTS.md).
+
 ## A. Latency under shop-floor noise
 Setup: phone on the deployed HTTPS app, laptop speaker 1 m away playing factory noise
 (a royalty-free "factory ambience" track, or a recording from a real shop floor) at ~75–80 dB
