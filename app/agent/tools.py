@@ -43,6 +43,10 @@ TOOL_DECLARATIONS = [
             "query_en": {"type": "STRING", "description": "The same question rewritten as a short English search query with machine names, symptoms, codes."},
             "machine": {"type": "STRING", "description": "Machine code if known, e.g. AC-30, CNC-07, HP-12, CV-04, CH-02."},
             "language": {"type": "STRING", "description": "Language to answer in: hi-IN, te-IN, ta-IN or en-IN."},
+            "steps_done": {"type": "ARRAY", "items": {"type": "STRING"},
+                           "description": ("Checks or steps the technician has ALREADY completed in this conversation, "
+                                           "in short English, e.g. ['air intake filter checked']. Pass every one so far, "
+                                           "so the answer gives the NEXT step in SOP order. Empty at the start.")},
         }, "required": ["question_original", "query_en"]},
     },
     {
@@ -162,8 +166,15 @@ class ToolRunner:
                         "instruction": "Say say_first word for word. Do NOT give any hands-on steps. "
                                        "The supervisor has been alerted."}
 
+        steps_done = a.get("steps_done") or []
+        if isinstance(steps_done, str):
+            steps_done = [steps_done]
+        steps_done = [str(s)[:120] for s in steps_done][:10]
+
         hits = self.index.search(query, k=get_settings().top_k, machine=machine)
-        answer = await compose_grounded_answer(question, machine, language, hits)
+        if steps_done:
+            hits = self._sop_in_order(hits)
+        answer = await compose_grounded_answer(question, machine, language, hits, steps_done=steps_done)
         bus.publish("answer", ctx.session_id, question=question, query=query, machine=machine,
                     supported=answer.get("supported"), mode=answer.get("mode"),
                     citations=answer.get("citations", []), steps=answer.get("steps", []))
@@ -181,6 +192,17 @@ class ToolRunner:
         else:
             out["instruction"] = "Say spoken_answer naturally. Give one step at a time and check in."
         return out
+
+    def _sop_in_order(self, hits: list, extra: int = 2) -> list:
+        """Mid-procedure: give the composer the top SOP's chunks in document order, so it can pick the
+        next undone step. Retrieval alone may miss a step (30 Nov: SOP-14 step 2 was not in the top 5)."""
+        top = next((h for h in hits if h.chunk.kind == "sop"), None)
+        if top is None:
+            return hits
+        from ..retrieval.search import Hit
+        ordered = [Hit(c, top.score, None, None) for c in self.index.doc_chunks(top.chunk.doc_id)]
+        others = [h for h in hits if h.chunk.doc_id != top.chunk.doc_id][:extra]
+        return ordered + others
 
     async def _t_check_spares(self, a: dict, ctx: ToolContext) -> dict:
         cmms = get_cmms()

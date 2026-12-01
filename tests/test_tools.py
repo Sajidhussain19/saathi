@@ -88,3 +88,33 @@ async def test_capture_and_approve(runner, ctx, env):
     assert approve_captured(str(env), r["id"])
     idx = HybridIndex(str(env), None)
     assert any(c.kind == "captured" for c in idx.chunks)
+
+
+async def test_steps_done_gives_composer_full_sop_in_order(runner, ctx, monkeypatch):
+    """30 Nov: after 'filter already checked' Saathi skipped SOP-14 step 2 (not in the top-5 hits)."""
+    import app.agent.tools as tools
+    seen = {}
+
+    async def fake_compose(question, machine, language, hits, steps_done=None):
+        seen["cites"] = [h.chunk.cite for h in hits]
+        seen["steps_done"] = steps_done
+        return {"supported": True, "steps": [], "spoken_answer": "", "citations": [], "mode": "composed"}
+
+    monkeypatch.setattr(tools, "compose_grounded_answer", fake_compose)
+    await runner.run("search_knowledge", {"question_original": "filter already check kar liya",
+                                          "query_en": "AC-30 overheating next step after air filter",
+                                          "machine": "AC-30", "steps_done": ["air intake filter checked"]}, ctx)
+    assert seen["steps_done"] == ["air intake filter checked"]
+    sop = [c for c in seen["cites"] if c.startswith("SOP-14 step")]
+    assert sop == [f"SOP-14 step {n}" for n in range(1, 7)], seen["cites"]
+
+    await runner.run("search_knowledge", {"question_original": "AC-30 overheat", "query_en": "AC-30 overheating",
+                                          "machine": "AC-30"}, ctx)
+    assert seen["steps_done"] == [] and len(seen["cites"]) == get_settings().top_k
+
+
+def test_grounding_prompt_carries_steps_done():
+    from app.agent.gemini import GROUNDING_PROMPT
+    p = GROUNDING_PROMPT.format(question="q", machine="AC-30", language="hi-IN", sources="[1] x",
+                                steps_done="air intake filter checked")
+    assert "ALREADY done: air intake filter checked" in p and "NOT already done" in p

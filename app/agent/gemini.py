@@ -45,6 +45,7 @@ outside the sources. If the sources do not clearly answer the question, set "sup
 Technician question: {question}
 Machine (if known): {machine}
 Reply language for "spoken_answer": {language}
+Steps the technician has ALREADY done: {steps_done}
 
 Sources:
 {sources}
@@ -56,6 +57,8 @@ Rules:
   (e.g. "SOP-14 ke hisaab se"). Keep technical words, part numbers and values exactly as in the source.
 - If any source contains a safety warning relevant to the steps, include it FIRST.
 - "supported": true only if every step is directly stated in a source.
+- Procedures are done in the source's step order (step 1, step 2, ...). The FIRST item in "steps" must be
+  the lowest-numbered step that is NOT already done. Never skip an undone step and never repeat a done one.
 """
 
 GROUNDING_SCHEMA = {
@@ -75,7 +78,8 @@ GROUNDING_SCHEMA = {
 }
 
 
-async def compose_grounded_answer(question: str, machine: str, language: str, hits) -> dict:
+async def compose_grounded_answer(question: str, machine: str, language: str, hits,
+                                  steps_done: list[str] | None = None) -> dict:
     """One structured Gemini call that writes the answer AND checks it is supported.
 
     Returns {"supported", "steps", "spoken_answer", "safety_note", "citations", "mode"}.
@@ -103,7 +107,8 @@ async def compose_grounded_answer(question: str, machine: str, language: str, hi
             client(s.grounding_location).aio.models.generate_content(
                 model=s.grounding_model,
                 contents=GROUNDING_PROMPT.format(question=question, machine=machine or "unknown",
-                                                 language=language, sources=sources),
+                                                 language=language, sources=sources,
+                                                 steps_done="; ".join(steps_done or []) or "none"),
                 config=types.GenerateContentConfig(
                     temperature=0.1,
                     response_mime_type="application/json",

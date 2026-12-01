@@ -113,6 +113,12 @@ class HybridIndex:
             log.warning("dense search failed, BM25 only: %s", e)
             return None
 
+    def doc_chunks(self, doc_id: str) -> list[Chunk]:
+        """All chunks of one document in file order (SOP safety block, step 1, step 2, ...)."""
+        with self._lock:
+            chunks = self.chunks
+        return [c for c in chunks if c.doc_id == doc_id]
+
     def search(self, query: str, k: int = 5, machine: str | None = None, rrf_k: int = 60) -> list[Hit]:
         with self._lock:
             chunks, bm25 = self.chunks, self.bm25
