@@ -7,6 +7,8 @@ DemoCMMS   -> in-memory stand-in ONLY for local development and tests. The UI sh
 
 Both expose the same small, whitelisted surface. Nothing else can be called.
 """
+import html
+import re
 import itertools
 import json
 import logging
@@ -38,6 +40,13 @@ class CMMS(Protocol):
 
 
 # ---------------------------------------------------------------------------
+def _plain(value) -> str:
+    """Odoo 18 product descriptions are HTML ('<p>Store B, rack 3</p>'); Saathi speaks plain text."""
+    if not value:
+        return ""
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", str(value))).split())
+
+
 class OdooCMMS:
     name = "Odoo"
     is_real = True
@@ -62,7 +71,7 @@ class OdooCMMS:
                 if data.get("error"):
                     msg = data["error"].get("data", {}).get("message") or data["error"].get("message")
                     raise CMMSError(f"Odoo error: {msg}")
-                return data["result"]
+                return data.get("result")   # Odoo omits "result" when a method returns None
             except (httpx.TransportError, httpx.HTTPStatusError) as e:
                 last = e
                 await _sleep(0.3 * (2 ** attempt))
@@ -97,7 +106,7 @@ class OdooCMMS:
                                [["|", ["default_code", "ilike", query], ["name", "ilike", query]]],
                                {"fields": ["default_code", "name", "qty_available", "description"], "limit": 5})
         return [{"code": r.get("default_code") or "", "name": r["name"], "qty": r.get("qty_available", 0),
-                 "location": (r.get("description") or "Main store").strip()} for r in rows]
+                 "location": _plain(r.get("description")) or "Main store"} for r in rows]
 
     async def create_work_order(self, machine: str, title: str, description: str, priority: int) -> dict:
         eq = await self._equipment_id(machine)

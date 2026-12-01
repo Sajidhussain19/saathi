@@ -47,3 +47,27 @@ async def test_odoo_error_is_raised_not_hidden():
         assert False, "should raise"
     except Exception as e:
         assert "Access denied" in str(e)
+
+
+async def test_method_returning_none_is_not_an_error():
+    """Odoo leaves out "result" when a method returns None (e.g. stock.quant.action_apply_inventory)."""
+    def handler(req):
+        p = json.loads(req.content)["params"]
+        if p["method"] == "login":
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": 2})
+        return httpx.Response(200, json={"jsonrpc": "2.0", "id": 2})
+
+    o = make(handler)
+    assert await o.call("stock.quant", "action_apply_inventory", [[1]]) is None
+
+
+async def test_spare_location_html_is_plain_text():
+    def handler(req):
+        p = json.loads(req.content)["params"]
+        if p["method"] == "login":
+            return httpx.Response(200, json={"result": 2})
+        return httpx.Response(200, json={"result": [{"default_code": "BLT-AC30", "name": "Fan belt",
+                                                     "qty_available": 6.0, "description": "<p>Store B, rack&nbsp;3</p>"}]})
+
+    rows = await make(handler).check_spares("BLT-AC30")
+    assert rows[0]["location"] == "Store B, rack 3" and rows[0]["qty"] == 6.0
