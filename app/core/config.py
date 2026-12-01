@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     index_path: str = "data/index.npz"          # built by scripts/build_index.py
     top_k: int = 5
     grounding_timeout_s: float = 3.0
+    embed_timeout_s: float = 2.0                # query embedding; on timeout search is BM25-only
 
     # --- Odoo (real CMMS + inventory) -------------------------------------
     odoo_url: str = ""                          # e.g. https://odoo.example.com

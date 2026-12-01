@@ -39,7 +39,7 @@ async def main(grounding: bool, warmup: bool = False) -> None:
     s = get_settings()
     import os
     os.chdir(ROOT)
-    index = HybridIndex(s.corpus_dir, s.index_path, embedder=embed if s.gcp_project else None)
+    index = HybridIndex(s.corpus_dir, s.index_path, embedder=embed if s.gcp_project else None, embed_timeout_s=s.embed_timeout_s)
     qs = [json.loads(line) for line in (ROOT / "eval/questions.jsonl").read_text(encoding="utf-8").splitlines()]
     if warmup and s.gcp_project:
         # Untimed: mirrors the server, which warms embedding + grounding clients at startup.

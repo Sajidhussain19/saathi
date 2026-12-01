@@ -34,3 +34,23 @@ def test_machine_boost_prefers_that_machine():
     idx = HybridIndex(get_settings().corpus_dir, None)
     top = idx.search("overheating temperature high", k=1, machine="AC-30")[0]
     assert top.chunk.machine == "AC-30"
+
+
+def test_slow_embedding_falls_back_to_bm25(caplog):
+    """A stalled embedding call must not freeze a live answer (1 Dec: eval hung on one call)."""
+    import time as _time
+
+    import numpy as np
+
+    from app.core.config import get_settings
+    from app.retrieval.search import HybridIndex
+
+    idx = HybridIndex(get_settings().corpus_dir, None, embedder=lambda texts, task: _time.sleep(2) or None,
+                      embed_timeout_s=0.2)
+    idx.vectors = np.ones((len(idx.chunks), 4), dtype=np.float32)   # pretend dense vectors exist
+    t = _time.perf_counter()
+    with caplog.at_level("WARNING"):
+        hits = idx.search("AC-30 A-105 alarm", k=3)
+    assert _time.perf_counter() - t < 1.0
+    assert hits and all(h.dense_rank is None for h in hits)
+    assert "timed out" in caplog.text

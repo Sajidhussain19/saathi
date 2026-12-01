@@ -10,6 +10,8 @@ import logging
 import math
 import re
 import threading
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
@@ -65,6 +67,9 @@ class BM25:
         return out
 
 
+_EMBED_POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="embed")
+
+
 @dataclass
 class Hit:
     chunk: Chunk
@@ -74,10 +79,12 @@ class Hit:
 
 
 class HybridIndex:
-    def __init__(self, corpus_dir: str, index_path: str | None = None, embedder=None) -> None:
+    def __init__(self, corpus_dir: str, index_path: str | None = None, embedder=None,
+                 embed_timeout_s: float = 2.0) -> None:
         self.corpus_dir = corpus_dir
         self.index_path = index_path
         self.embedder = embedder          # callable(list[str], task) -> np.ndarray | None
+        self.embed_timeout_s = embed_timeout_s
         self._lock = threading.Lock()
         self.reload()
 
@@ -103,12 +110,17 @@ class HybridIndex:
         if self.vectors is None or self.embedder is None:
             return None
         try:
-            q = self.embedder([query], "RETRIEVAL_QUERY")
+            # Hard limit: a stalled embedding call must not freeze a live answer (seen 1 Dec).
+            fut = _EMBED_POOL.submit(self.embedder, [query], "RETRIEVAL_QUERY")
+            q = fut.result(timeout=self.embed_timeout_s)
             if q is None:
                 return None
             q = np.asarray(q[0], dtype=np.float32)
             q /= np.linalg.norm(q) + 1e-9
             return self.vectors @ q
+        except FutureTimeout:
+            log.warning("dense search timed out after %.1f s, BM25 only", self.embed_timeout_s)
+            return None
         except Exception as e:  # fail safe: BM25 only
             log.warning("dense search failed, BM25 only: %s", e)
             return None

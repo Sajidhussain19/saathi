@@ -32,7 +32,11 @@ def embed(texts: list[str], task: str = "RETRIEVAL_DOCUMENT"):
         resp = client().models.embed_content(
             model=s.embedding_model,
             contents=texts[i:i + 50],
-            config=types.EmbedContentConfig(task_type=task, output_dimensionality=768),
+            config=types.EmbedContentConfig(
+                task_type=task, output_dimensionality=768,
+                # queries are latency-critical; index builds (RETRIEVAL_DOCUMENT batches) are not
+                http_options=(types.HttpOptions(timeout=int(s.embed_timeout_s * 1000))
+                              if task == "RETRIEVAL_QUERY" else None)),
         )
         out += [e.values for e in resp.embeddings]
     return out

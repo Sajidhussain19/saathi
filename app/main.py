@@ -27,7 +27,7 @@ WEB = ROOT / "web"
 settings = get_settings()
 os.chdir(ROOT)   # corpus/index paths are relative to the repo root
 
-index = HybridIndex(settings.corpus_dir, settings.index_path, embedder=embed if settings.gcp_project else None)
+index = HybridIndex(settings.corpus_dir, settings.index_path, embedder=embed if settings.gcp_project else None, embed_timeout_s=settings.embed_timeout_s)
 app = FastAPI(title="Saathi", version="0.1.0")
 app.mount("/static", StaticFiles(directory=WEB), name="static")
 
