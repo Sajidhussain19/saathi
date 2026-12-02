@@ -71,3 +71,26 @@ async def test_spare_location_html_is_plain_text():
 
     rows = await make(handler).check_spares("BLT-AC30")
     assert rows[0]["location"] == "Store B, rack 3" and rows[0]["qty"] == 6.0
+
+
+async def test_health_really_contacts_odoo_and_reports_offline():
+    """2 Dec: health reused the cached login, so a STOPPED Odoo VM still showed 'Odoo live'."""
+    state = {"up": True, "calls": 0}
+
+    def handler(req):
+        state["calls"] += 1
+        if not state["up"]:
+            raise httpx.ConnectError("VM stopped")
+        return httpx.Response(200, json={"result": 2})
+
+    o = OdooCMMS("https://odoo.test", "saathi", "admin", "key", health_cache_s=10.0)
+    o._http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    h = await o.health()
+    assert h["ok"] and h["real"] and state["calls"] == 1
+    assert (await o.health())["ok"] and state["calls"] == 1          # cached for 10 s
+
+    state["up"] = False
+    o._health_at -= 11                                                # cache expired
+    h = await o.health()
+    assert h == {**h, "ok": False, "real": True} and "VM stopped" in h["error"]
+    assert state["calls"] == 2, "must contact Odoo, not reuse the old login"

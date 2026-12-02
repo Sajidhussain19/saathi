@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     odoo_user: str = "admin"
     odoo_api_key: str = ""                      # Secret Manager in prod
     odoo_timeout_s: float = 6.0
+    odoo_health_timeout_s: float = 2.0         # header pill: real reachability check
+    odoo_health_cache_s: float = 10.0
 
     # --- Safety / limits ---------------------------------------------------
     confirm_ttl_s: int = 120                    # spoken "yes" must come within this window

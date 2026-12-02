@@ -88,10 +88,12 @@ class LiveBridge:
             technician=(start.get("technician") or "Technician")[:40],
         )
         cmms = get_cmms()
+        cmms_ok = bool((await cmms.health()).get("ok"))   # header must say "offline" when it is
         self.label = clean_label(start.get("label"))
         bus.publish("session_start", self.sid, label=self.label, technician=self.ctx.technician, machine=self.ctx.machine,
-                    language=self.ctx.language, cmms=cmms.name, cmms_real=cmms.is_real)
-        await self.send_json(type="ready", session=self.sid, cmms={"name": cmms.name, "real": cmms.is_real})
+                    language=self.ctx.language, cmms=cmms.name, cmms_real=cmms.is_real, cmms_ok=cmms_ok)
+        await self.send_json(type="ready", session=self.sid,
+                             cmms={"name": cmms.name, "real": cmms.is_real, "ok": cmms_ok})
 
         deadline = time.time() + s.max_session_minutes * 60
         with_lang = True

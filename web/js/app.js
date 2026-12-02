@@ -187,9 +187,9 @@ async function start() {
 function onServer(msg) {
   switch (msg.type) {
     case "ready": {
-      const p = $("cmms");
-      p.className = "pill " + (msg.cmms.real ? "live" : "demo");
-      p.querySelector("span:last-child").textContent = msg.cmms.real ? `${msg.cmms.name} live` : "DEMO DATA";
+      const p = $("cmms"), up = msg.cmms.ok !== false;
+      p.className = "pill " + (!up ? "bad" : msg.cmms.real ? "live" : "demo");
+      p.querySelector("span:last-child").textContent = !up ? `${msg.cmms.name} offline` : msg.cmms.real ? `${msg.cmms.name} live` : "DEMO DATA";
       setStatus("Listening… just speak", "");
       break;
     }

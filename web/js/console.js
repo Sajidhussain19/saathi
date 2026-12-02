@@ -54,7 +54,7 @@ function onEvent(e) {
   switch (e.kind) {
     case "session_start":
       feed(e.ts, `<span class="k">🎙 ${esc(e.technician)}</span>started at <b>${esc(e.machine)}</b> · ${esc(e.language)}`);
-      setCmms(e.cmms, e.cmms_real);
+      setCmms(e.cmms, e.cmms_real, e.cmms_ok !== false);
       break;
     case "turn":
       feed(e.ts, `<span class="k">🗣</span>${esc(e.user)}<br><span style="color:#9aa5d1">Saathi: ${esc(e.saathi)}</span>`, false);
@@ -142,10 +142,10 @@ function addCap(e) {
   };
 }
 
-function setCmms(name, real) {
+function setCmms(name, real, ok = true) {
   const p = $("cmms");
-  p.className = "pill " + (real ? "live" : "demo");
-  p.querySelector("span:last-child").textContent = real ? `${name} live` : "DEMO DATA";
+  p.className = "pill " + (!ok ? "bad" : real ? "live" : "demo");
+  p.querySelector("span:last-child").textContent = !ok ? `${name} offline` : real ? `${name} live` : "DEMO DATA";
 }
 
 const es = new EventSource("/api/events");
@@ -153,7 +153,7 @@ es.onopen = () => { $("conn").className = "pill live"; $("conn").querySelector("
 es.onerror = () => { $("conn").className = "pill bad"; $("conn").querySelector("span:last-child").textContent = "reconnecting"; };
 es.onmessage = (m) => onEvent(JSON.parse(m.data));
 
-fetch("/api/health").then((r) => r.json()).then((h) => setCmms(h.cmms.system, h.cmms.real)).catch(() => {});
+fetch("/api/health").then((r) => r.json()).then((h) => setCmms(h.cmms.system, h.cmms.real, h.cmms.ok)).catch(() => {});
 fetch("/api/knowledge").then((r) => r.json()).then((list) => list.forEach(addCap)).catch(() => {});
 refreshKpis();
 setInterval(refreshKpis, 10000);

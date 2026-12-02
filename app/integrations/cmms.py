@@ -51,10 +51,14 @@ class OdooCMMS:
     name = "Odoo"
     is_real = True
 
-    def __init__(self, url: str, db: str, user: str, api_key: str, timeout: float = 6.0) -> None:
+    def __init__(self, url: str, db: str, user: str, api_key: str, timeout: float = 6.0,
+                 health_timeout: float = 2.0, health_cache_s: float = 10.0) -> None:
         self.url = url.rstrip("/")
         self.db, self.user, self.key = db, user, api_key
         self._uid: int | None = None
+        self.health_timeout, self.health_cache_s = health_timeout, health_cache_s
+        self._health: dict | None = None
+        self._health_at = 0.0
         self._equipment_cache: dict[str, int] = {}
         self._http = httpx.AsyncClient(timeout=timeout)
         self._ids = itertools.count(1)
@@ -130,12 +134,26 @@ class OdooCMMS:
         return {"id": mid}
 
     async def health(self) -> dict:
+        """Really contact Odoo (one login call, short timeout), cached for a few seconds.
+        2 Dec: the old version reused the cached login, so a stopped VM still showed "Odoo live"."""
+        now = time.monotonic()
+        if self._health is not None and now - self._health_at < self.health_cache_s:
+            return self._health
         t = time.perf_counter()
+        payload = {"jsonrpc": "2.0", "method": "call", "id": next(self._ids),
+                   "params": {"service": "common", "method": "login", "args": [self.db, self.user, self.key]}}
         try:
-            await self._login()
-            return {"ok": True, "system": "Odoo", "real": True, "ms": round((time.perf_counter() - t) * 1000)}
+            r = await self._http.post(f"{self.url}/jsonrpc", json=payload, timeout=self.health_timeout)
+            r.raise_for_status()
+            data = r.json()
+            if data.get("error") or not data.get("result"):
+                raise CMMSError("Odoo login failed (check ODOO_USER / ODOO_API_KEY)")
+            self._uid = data["result"]
+            res = {"ok": True, "system": "Odoo", "real": True, "ms": round((time.perf_counter() - t) * 1000)}
         except Exception as e:
-            return {"ok": False, "system": "Odoo", "real": True, "error": str(e)}
+            res = {"ok": False, "system": "Odoo", "real": True, "error": (str(e) or type(e).__name__)[:200]}
+        self._health, self._health_at = res, now
+        return res
 
 
 # ---------------------------------------------------------------------------
@@ -196,7 +214,8 @@ def get_cmms() -> CMMS:
     if _cmms is None:
         s = get_settings()
         if s.odoo_enabled:
-            _cmms = OdooCMMS(s.odoo_url, s.odoo_db, s.odoo_user, s.odoo_api_key, s.odoo_timeout_s)
+            _cmms = OdooCMMS(s.odoo_url, s.odoo_db, s.odoo_user, s.odoo_api_key, s.odoo_timeout_s,
+                             s.odoo_health_timeout_s, s.odoo_health_cache_s)
         elif s.allow_demo_cmms:
             log.warning("ODOO not configured: using DemoCMMS (UI will show DEMO DATA)")
             _cmms = DemoCMMS()
