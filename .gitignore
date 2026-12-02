@@ -5,3 +5,6 @@ __pycache__/
 .venv/
 .pytest_cache/
 eval/report.json
+
+# voice benchmark audio cache (synthetic TTS clips)
+bench/audio/

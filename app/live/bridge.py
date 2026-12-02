@@ -90,6 +90,7 @@ class LiveBridge:
         cmms = get_cmms()
         cmms_ok = bool((await cmms.health()).get("ok"))   # header must say "offline" when it is
         self.label = clean_label(start.get("label"))
+        self.m.label = self.label
         bus.publish("session_start", self.sid, label=self.label, technician=self.ctx.technician, machine=self.ctx.machine,
                     language=self.ctx.language, cmms=cmms.name, cmms_real=cmms.is_real, cmms_ok=cmms_ok)
         await self.send_json(type="ready", session=self.sid,

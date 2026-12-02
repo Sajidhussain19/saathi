@@ -27,6 +27,7 @@ class SessionMetrics:
         "audio_in": 0, "audio_out": 0, "text_in": 0, "text_out": 0})
     resolved: int = 0
     escalated: int = 0
+    label: str = ""   # measurement label; "bench-*" = synthetic benchmark session
 
     def add_tool(self, name: str, ms: float) -> None:
         self.tool_latency_ms.setdefault(name, []).append(ms)
@@ -66,7 +67,13 @@ class SessionMetrics:
 
 
 # Measurement labels a tester can pick on the setup screen (judge feedback #2/#3: noise test, study).
-LABELS = ("", "quiet", "70dB", "80dB", "study")
+LABELS = ("", "quiet", "70dB", "80dB", "study",
+          # automated benchmark (scripts/voice_bench.py): synthetic TTS voice + digitally mixed noise
+          "bench-clean", "bench-20dB", "bench-10dB", "bench-5dB")
+
+
+def is_synthetic(label: str) -> bool:
+    return str(label or "").startswith("bench-")
 
 
 def clean_label(value) -> str:
@@ -97,14 +104,17 @@ class GlobalMetrics:
         return self.sessions.setdefault(sid, SessionMetrics())
 
     def summary(self) -> dict:
-        e2e = [x for m in self.sessions.values() for x in m.e2e_latency_ms]
-        cost = sum(m.cost_usd() for m in self.sessions.values())
-        resolved = sum(m.resolved for m in self.sessions.values())
-        escalated = sum(m.escalated for m in self.sessions.values())
+        """Console KPI row: human sessions only. Synthetic benchmark sessions ("bench-*") stay in
+        /api/metrics/export and Cloud Logging, labelled, but never mix into these numbers."""
+        real = [m for m in self.sessions.values() if not is_synthetic(m.label)]
+        e2e = [x for m in real for x in m.e2e_latency_ms]
+        cost = sum(m.cost_usd() for m in real)
+        resolved = sum(m.resolved for m in real)
+        escalated = sum(m.escalated for m in real)
         s = get_settings()
         return {
-            "sessions": len(self.sessions),
-            "turns": sum(m.turns for m in self.sessions.values()),
+            "sessions": len(real),
+            "turns": sum(m.turns for m in real),
             "e2e_p50_ms": percentile(e2e, 0.5),
             "e2e_p95_ms": percentile(e2e, 0.95),
             "resolved": resolved,

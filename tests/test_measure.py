@@ -86,3 +86,20 @@ def test_console_approve_requires_the_token(monkeypatch):
     assert c.post("/api/knowledge/nope/approve", headers={"X-Console-Token": "s3cret-token"}).status_code == 404
     monkeypatch.delenv("CONSOLE_TOKEN")
     assert c.post("/api/knowledge/nope/approve").status_code == 404   # no token configured: open (local dev)
+
+
+def test_bench_sessions_never_mix_into_console_kpis():
+    from app.core.metrics import LABELS
+    g = GlobalMetrics()
+    human = g.get("h1")
+    human.e2e_latency_ms += [1800, 2000]
+    human.turns = 2
+    bench = g.get("b1")
+    bench.label = "bench-10dB"
+    bench.e2e_latency_ms += [9000, 9500]
+    bench.turns = 2
+    g.record_turn("b1", "bench-10dB", 9000)
+    s = g.summary()
+    assert s["sessions"] == 1 and s["turns"] == 2 and s["e2e_p95_ms"] < 2100
+    assert g.export_rows("bench-10dB"), "benchmark rows stay exportable, labelled"
+    assert {"bench-clean", "bench-20dB", "bench-10dB", "bench-5dB"} <= set(LABELS)
