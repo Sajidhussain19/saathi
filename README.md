@@ -89,6 +89,9 @@ Measured only — details, dates and empty tables still to fill in [docs/RESULTS
   Hindi/Telugu); safety-stop recall 100 %, 0 false stops; out-of-scope questions refused 100 %.
 * **Phone test on the live app (1 Dec 2026):** hero flow 5/5 steps in 81 s; speech-end → first audio
   p50 1.85 s / p95 2.01 s (6 turns); real Odoo work order; ≈ ₹2.65 per session (est., 1 action).
+* **Automated noise benchmark (2 Dec 2026, SYNTHETIC TTS voices + digitally mixed factory noise, 80 turns on
+  the live app):** safety stop 8/8; correct 19/20 clean → 18/20 at 5 dB SNR; first audio p50 1.25–1.38 s; time to the
+  grounded procedure p50 ≈ 6 s. Two open failures are documented (stock question with one voice, one 5 dB turn).
 
 ## Honest limitations
 * **Synthetic corpus.** All SOPs, the manual excerpt and tickets in `data/corpus` were written for this demo;

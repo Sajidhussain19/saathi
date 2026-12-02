@@ -287,7 +287,8 @@ async def main() -> None:
     ap.add_argument("--budget-inr", type=float, default=50.0)
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
-    lines = [l for l in LINES if str(l["n"]) in a.lines.split(",")]
+    by_n = {str(l["n"]): l for l in LINES}
+    lines = [by_n[n] for n in a.lines.split(",") if n in by_n]       # run in the given order
     conds = [c for c in a.conditions.split(",") if c in CONDITIONS]
     voices = [v for v in a.voices.split(",") if v in VOICES]
 

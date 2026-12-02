@@ -1,0 +1,62 @@
+{
+  "meta": {
+    "date": "2026-12-02",
+    "started_utc": "2026-12-02T15:31:46Z",
+    "duration_min": 0.9,
+    "service": "https://saathi-99765920759.us-central1.run.app",
+    "health": {
+      "ok": true,
+      "chunks": 49,
+      "dense": true,
+      "gemini": true,
+      "live_model": "gemini-3.8-live",
+      "cmms": {
+        "ok": true,
+        "system": "Odoo",
+        "real": true,
+        "ms": 458
+      }
+    },
+    "voices": {
+      "f": [
+        "hi-IN-Chirp3-HD-Kore",
+        "female"
+      ]
+    },
+    "conditions": [
+      "5dB"
+    ],
+    "budget_inr": 2.0,
+    "spent_inr_est": 0.12,
+    "stopped_early": null,
+    "method": "SYNTHETIC: Cloud TTS hi-IN voices (LINEAR16 16 kHz), numpy factory noise (pink + 50/100/150 Hz hum + metallic impulses, seed 1000+line) mixed at the given SNR over the voiced part of the clip; 0.5 s lead-in, 1.5 s trailing noise/silence; real-time 40 ms chunks from a laptop to Cloud Run us-central1; one Live session per line. Latency = end of speech audio sent -> first audio byte received."
+  },
+  "rows": [
+    {
+      "line": 5,
+      "condition": "5dB",
+      "machine": "AC-30",
+      "latency_ms": null,
+      "input_transcript": "",
+      "output_transcript": "",
+      "tools": [],
+      "safety_events": [],
+      "mode": null,
+      "supported": null,
+      "safety_stop_tool": false,
+      "cited_docs": [],
+      "spare_codes": [],
+      "noise_dbfs": -22.7,
+      "cost_inr_est": 0.12,
+      "cost_source": "session metrics",
+      "voice": "hi-IN-Chirp3-HD-Kore",
+      "gender": "female",
+      "said": "AC-30 पे A-105 alarm आ रहा है",
+      "hinglish": "AC-30 pe A-105 alarm aa raha hai",
+      "understood": false,
+      "safety_stop": false,
+      "correct": false,
+      "why": "search_knowledge not called"
+    }
+  ]
+}
