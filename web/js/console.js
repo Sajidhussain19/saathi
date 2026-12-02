@@ -125,9 +125,20 @@ function addCap(e) {
   $("caps").insertAdjacentHTML("afterbegin", `<div class="cap" data-cap="${esc(e.id)}"><div><b>${esc(e.machine)}</b> · ${esc(e.symptom)} → ${esc(e.fix)}<br><span style="color:#6e79a8">${esc(e.technician)} · ${esc(e.date)}</span></div>${approved ? '<span class="tag g">APPROVED</span>' : `<button class="btn green small">Approve</button>`}</div>`);
   const btn = document.querySelector(`[data-cap="${CSS.escape(e.id)}"] button`);
   if (btn) btn.onclick = async () => {
-    const token = localStorage.getItem("saathi.consoleToken") || "";
-    const r = await fetch(`/api/knowledge/${encodeURIComponent(e.id)}/approve`, { method: "POST", headers: token ? { "X-Console-Token": token } : {} });
-    if (r.status === 401) { localStorage.setItem("saathi.consoleToken", prompt("Console token") || ""); }
+    const store = { get: () => { try { return localStorage.getItem("saathi.consoleToken") || ""; } catch { return ""; } },
+                    set: (v) => { try { v ? localStorage.setItem("saathi.consoleToken", v) : localStorage.removeItem("saathi.consoleToken"); } catch {} } };
+    const send = (token) => fetch(`/api/knowledge/${encodeURIComponent(e.id)}/approve`,
+      { method: "POST", headers: token ? { "X-Console-Token": token } : {} });
+    let token = store.get();
+    let r = await send(token);
+    if (r.status === 401) {                       // ask once, then retry with what the supervisor typed
+      token = (prompt(token ? "Wrong console token. Enter the console token:" : "Supervisor console token:") || "").trim();
+      if (!token) return;
+      r = await send(token);
+      if (r.status === 401) { store.set(""); alert("Wrong console token — not approved."); return; }
+    }
+    if (r.ok) store.set(token);
+    else if (r.status !== 401) alert(`Approve failed (${r.status}).`);
   };
 }
 

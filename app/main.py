@@ -1,5 +1,6 @@
 """Saathi API: technician voice app, supervisor console, and the Live WebSocket."""
 import asyncio
+import hmac
 import json
 import logging
 import os
@@ -149,7 +150,7 @@ async def captured():
 @app.post("/api/knowledge/{entry_id}/approve")
 async def approve(entry_id: str, x_console_token: str | None = Header(default=None)):
     token = os.getenv("CONSOLE_TOKEN")
-    if token and x_console_token != token:
+    if token and not hmac.compare_digest((x_console_token or "").encode(), token.encode()):
         raise HTTPException(401, "console token required")
     if not approve_captured(settings.corpus_dir, entry_id):
         raise HTTPException(404, "not found")

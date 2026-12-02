@@ -75,3 +75,14 @@ def test_latency_report_from_export_and_cloud_logging():
     assert "| quiet | 2 | 1 | 2.00 s | 2.90 s | -59 |" in md
     assert "| 80dB | 1 | 1 | 2.00 s | 2.00 s | -30 |" in md
     assert "| 70dB | 0 | 0 | not measured" in md
+
+
+def test_console_approve_requires_the_token(monkeypatch):
+    import app.main as main
+    c = TestClient(main.app)
+    monkeypatch.setenv("CONSOLE_TOKEN", "s3cret-token")
+    assert c.post("/api/knowledge/nope/approve").status_code == 401
+    assert c.post("/api/knowledge/nope/approve", headers={"X-Console-Token": "wrong"}).status_code == 401
+    assert c.post("/api/knowledge/nope/approve", headers={"X-Console-Token": "s3cret-token"}).status_code == 404
+    monkeypatch.delenv("CONSOLE_TOKEN")
+    assert c.post("/api/knowledge/nope/approve").status_code == 404   # no token configured: open (local dev)
