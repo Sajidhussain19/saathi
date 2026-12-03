@@ -12,6 +12,7 @@ Server -> browser
 import asyncio
 import json
 import logging
+import re
 import time
 import uuid
 
@@ -64,6 +65,7 @@ class LiveBridge:
         self.tool_ran = False   # Live ends the turn at a tool call, before the post-tool reply
         self.utterance_ts = 0.0  # when the technician last said something (voice or text)
         self.nudged: set[str] = set()  # pending ids we already reminded the model about
+        self.turn_tools: set[str] = set()  # tools called in the current turn (spans a tool call)
         self.last_user_speech_ts: float | None = None
         self.awaiting_first_audio = False
         self.resumption_handle: str | None = None
@@ -206,6 +208,7 @@ class LiveBridge:
 
                 if msg.tool_call:
                     self.tool_ran = True
+                    self.turn_tools.update(fc.name for fc in msg.tool_call.function_calls or [])
                     responses = []
                     for fc in msg.tool_call.function_calls or []:
                         await self.send_json(type="tool", name=fc.name, status="running")
@@ -243,14 +246,28 @@ class LiveBridge:
             await self.send_json(type="turn_complete", metrics=self.m.summary())
             return
         await self._check_unconfirmed_yes()
+        await self._check_unverified_stock()
         if self.user_turn_text:
             self.m.turns += 1
             bus.publish("turn", self.sid, user=self.user_turn_text.strip(), saathi=self.model_turn_text.strip(),
                         label=self.label)
         self.user_turn_text = ""
         self.model_turn_text = ""
+        self.turn_tools = set()
         await self.send_json(type="turn_complete", metrics=self.m.summary())
 
+    async def _check_unverified_stock(self) -> None:
+        """Deterministic guard (2 Dec benchmark): with one voice the model said "part toh hai hamare
+        paas" / "BLT-AC30 stock mein hai" without calling check_spares. If Saathi's words in a turn
+        talk about stock or availability and check_spares was not called in that turn, tell it to
+        check now and correct itself. Read-only tool: no write path is added."""
+        said = self.model_turn_text
+        if not said or "check_spares" in self.turn_tools or not STOCK_CLAIM.search(said):
+            return
+        bus.publish("guard_unverified_stock", self.sid, said=said[:200])
+        await self.session.send_realtime_input(text=(
+            "[SYSTEM CHECK] You stated stock without checking. Call check_spares now and correct yourself. "
+            "Never say whether a part is in stock, or how many, without a check_spares result."))
 
     async def _check_unconfirmed_yes(self) -> None:
         """Deterministic guard (1 Dec text test): the technician said yes to a pending action, the
@@ -269,6 +286,12 @@ class LiveBridge:
                 f"[SYSTEM CHECK] The technician said yes to pending action {pid}, but confirm_action was "
                 f"NOT called, so NOTHING is saved yet. Call confirm_action with pending_id={pid} now. "
                 f"Never say it is created until confirm_action returns ok."))
+
+
+# Saathi talking about stock/availability (Hinglish, Hindi, English). Checked on the MODEL's words only.
+STOCK_CLAIM = re.compile(
+    r"\b(in\s+stock|stock|available|availab\w*|pieces?|pcs|hamare\s+paas|humare\s+paas|store\s+(mein|me|main))\b"
+    r"|उपलब्ध|स्टॉक|स्टोर\s*में|हमारे\s*पास", re.I)
 
 
 def _ui_summary(name: str, result: dict) -> dict:

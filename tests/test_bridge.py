@@ -163,3 +163,31 @@ async def test_guard_ignores_the_request_that_created_the_pending_action():
     b.session = FakeSession([])
     await b._check_unconfirmed_yes()
     assert not b.session.realtime_text and not b.nudged
+
+
+async def test_stock_claim_without_check_spares_is_caught():
+    """2 Dec benchmark: 'part toh hai hamare paas' / 'BLT-AC30 stock mein hai' with no check_spares call."""
+    ws = FakeWS()
+    b = LiveBridge(ws, HybridIndex(get_settings().corpus_dir, None))
+    b.ctx = ToolContext(session_id=b.sid, language="hi-IN", machine="AC-30")
+    s = FakeSession([[user("BLT AC-30 store mein hai?"),
+                      said("Theek hai, part toh hai hamare paas. Machine mein issue kya hai?"), done()]])
+    task = asyncio.create_task(b._gemini_to_browser(s))
+    await asyncio.sleep(0.3)
+    task.cancel()
+    assert s.realtime_text and "check_spares" in s.realtime_text[-1]
+    assert "stated stock without checking" in s.realtime_text[-1]
+
+
+async def test_stock_answer_after_check_spares_is_not_nudged():
+    ws = FakeWS()
+    b = LiveBridge(ws, HybridIndex(get_settings().corpus_dir, None))
+    b.ctx = ToolContext(session_id=b.sid, language="hi-IN", machine="AC-30")
+    s = FakeSession([
+        [user("BLT-AC30 store mein hai?"), call("check_spares", {"part_query": "BLT-AC30"}, "c1"), done()],
+        [said("Store B, rack 3 mein 6 pieces available hain."), audio(), done()],
+    ])
+    task = asyncio.create_task(b._gemini_to_browser(s))
+    await asyncio.sleep(0.3)
+    task.cancel()
+    assert not s.realtime_text, s.realtime_text
