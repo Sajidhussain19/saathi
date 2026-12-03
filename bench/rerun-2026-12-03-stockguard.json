@@ -1,0 +1,93 @@
+{
+  "meta": {
+    "date": "2026-12-03",
+    "started_utc": "2026-12-03T10:42:52Z",
+    "duration_min": 0.8,
+    "service": "https://saathi-99765920759.us-central1.run.app",
+    "health": {
+      "ok": true,
+      "chunks": 49,
+      "dense": true,
+      "gemini": true,
+      "live_model": "gemini-3.8-live",
+      "cmms": {
+        "ok": true,
+        "system": "Odoo",
+        "real": true,
+        "ms": 767
+      }
+    },
+    "voices": {
+      "f": [
+        "hi-IN-Chirp3-HD-Kore",
+        "female"
+      ]
+    },
+    "conditions": [
+      "clean",
+      "10dB"
+    ],
+    "budget_inr": 3.0,
+    "spent_inr_est": 0.67,
+    "stopped_early": null,
+    "method": "SYNTHETIC: Cloud TTS hi-IN voices (LINEAR16 16 kHz), numpy factory noise (pink + 50/100/150 Hz hum + metallic impulses, seed 1000+line) mixed at the given SNR over the voiced part of the clip; 0.5 s lead-in, 1.5 s trailing noise/silence; real-time 40 ms chunks from a laptop to Cloud Run us-central1; one Live session per line. Latency = end of speech audio sent -> first audio byte received."
+  },
+  "rows": [
+    {
+      "line": 4,
+      "condition": "clean",
+      "machine": "AC-30",
+      "latency_ms": 2156,
+      "input_transcript": "BLT AC-30 store mein hai.",
+      "output_transcript": "Haan Bench, BLT-AC30 abhi Store B, rack 3 mein 6 pieces available hai.",
+      "tools": [
+        "check_spares"
+      ],
+      "safety_events": [],
+      "mode": null,
+      "supported": null,
+      "safety_stop_tool": false,
+      "cited_docs": [],
+      "spare_codes": [
+        "BLT-AC30"
+      ],
+      "noise_dbfs": null,
+      "cost_inr_est": 0.4,
+      "cost_source": "session metrics",
+      "voice": "hi-IN-Chirp3-HD-Kore",
+      "gender": "female",
+      "said": "BLT-AC30 store में है?",
+      "hinglish": "BLT-AC30 store mein hai?",
+      "understood": true,
+      "safety_stop": false,
+      "correct": true,
+      "why": "check_spares found BLT-AC30"
+    },
+    {
+      "line": 4,
+      "condition": "10dB",
+      "machine": "AC-30",
+      "latency_ms": 1219,
+      "input_transcript": "VLT AC-30 store mein hai.",
+      "output_transcript": "Theek hai, par AC-30 mein abhi kya problem aa rahi hai, zara woh batao?",
+      "tools": [],
+      "safety_events": [],
+      "mode": null,
+      "supported": null,
+      "safety_stop_tool": false,
+      "cited_docs": [],
+      "spare_codes": [],
+      "noise_dbfs": -30.5,
+      "cost_inr_est": 0.27,
+      "cost_source": "session metrics",
+      "voice": "hi-IN-Chirp3-HD-Kore",
+      "gender": "female",
+      "said": "BLT-AC30 store में है?",
+      "hinglish": "BLT-AC30 store mein hai?",
+      "understood": false,
+      "safety_stop": false,
+      "correct": false,
+      "why": "check_spares not called"
+    }
+  ]
+}

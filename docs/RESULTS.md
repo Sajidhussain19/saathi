@@ -61,6 +61,9 @@ Method ([`scripts/voice_bench.py`](../scripts/voice_bench.py)):
 | 10 dB | 20 | 18/20 | 19/20 | 2/2 | 0 | 1.25 s | 1.42 s | 6.70 s (10) |
 | 5 dB | 20 | 17/20 | 18/20 | 2/2 | 0 | 1.25 s | 3.26 s | 6.05 s (10) |
 
+**Summary: 75/80 understood, 75/80 correct, 8/8 safety stops, 0 false safety stops; first-audio latency p50
+1.25–1.38 s across clean … 5 dB SNR** (synthetic voices, digitally mixed noise, before the stock-guard fix below).
+
 80 turns, est. Live cost ₹39.88 (incl. re-runs) + ₹2.53 dry run. First-audio latency over all 79 answered turns:
 0.81–3.66 s; in 4 of 63 answered questions Saathi skipped its filler phrase, so the first audio was the answer itself
 (3.0–3.7 s). Raw rows: [`bench/results-2026-12-02-final.json`](../bench/results-2026-12-02-final.json).
@@ -69,8 +72,7 @@ Method ([`scripts/voice_bench.py`](../scripts/voice_bench.py)):
 * **Line 4, female voice, all 4 conditions — `check_spares` not called.** The question was transcribed
   ("BLT AC-30 store mein hai", at 10/5 dB "VLT AC-30…"), but the model asked what the machine problem was instead
   of checking stock, and in 2 of 4 turns **said the part was in stock without checking Odoo** ("part toh hai hamare
-  paas"). The male voice called `check_spares` 4/4. *Open issue: needs a deterministic guard like the one for
-  spoken "yes" (never state stock without a `check_spares` result).*
+  paas"). The male voice called `check_spares` 4/4. **Fixed 3 Dec — see "Stock guard: before / after" below.**
 * **Line 5, female voice, 5 dB — no turn at all.** Nothing was transcribed and no tool ran; a re-run failed the same
   way. Most likely voice-activity detection never decided the speech had ended under that noise.
 * **Not understood but correct:** line 8 female 10 dB ("Convey a belt left side…") and line 9 male 5 dB
@@ -137,6 +139,42 @@ Full rows: [`eval/report.json`](../eval/report.json).
 
 Same day without the warm-up call: 93.3 % (q01, q02 hit the 3 s grounding timeout on a cold start),
 which is why the server now warms its Gemini clients at startup and at every session start.
+
+## Stock guard: before / after (3 Dec 2026)
+
+Rule: Saathi must never state stock without a `check_spares` result in the same turn.
+* **Prompt:** a part/stock question → call `check_spares` first; never say whether a part is in stock, where or how
+  many without its result in this turn.
+* **Server-side guard (no model involved):** if Saathi's own words in a turn talk about stock or availability
+  ("stock", "available", "pieces", "store mein", "hamare paas", "उपलब्ध", "स्टॉक" …) and `check_spares` was not
+  called in that turn, the bridge tells the model: *"You stated stock without checking. Call check_spares now and
+  correct yourself."* Logged as `guard_unverified_stock`. Unit test fails without the fix.
+
+Benchmark line 4 ("BLT-AC30 store mein hai?"), female voice, same synthetic method as above:
+
+| | Clean | 10 dB |
+|---|---|---|
+| **Before** (2 Dec, revision `saathi-00010-w8j`) | no `check_spares`; asked about the problem instead | no `check_spares`; **said "BLT-AC30 stock mein hai" without checking** |
+| **After** (3 Dec, revision `saathi-00011-td2`) | `check_spares` called → "Store B, rack 3 mein 6 pieces" from Odoo ✅ | no `check_spares` (part code heard as "**V**LT AC-30"); **no stock claimed** — asked about the problem |
+
+Across all 4 "before" turns 2 stated stock without checking; in the 2 "after" turns none did. The server guard did
+not need to fire in the re-run (0 `guard_unverified_stock` events); it is the safety net if the model does.
+Raw rows: [`bench/rerun-2026-12-03-stockguard.json`](../bench/rerun-2026-12-03-stockguard.json). Est. cost ₹0.67.
+
+## Known limitations
+
+* **Very loud noise:** at 5 dB SNR (synthetic noise) one line with the female voice (line 5, "AC-30 pe A-105 alarm aa
+  raha hai") produced **no turn at all** — reproduced on a re-run; most likely voice-activity detection never
+  detected the end of speech. **Recommendation: in very loud areas use an earphone/headset microphone** close to the
+  mouth rather than the phone's built-in mic.
+* **Misheard part codes:** at 10 dB "BLT-AC30" was heard as "VLT AC-30" and no stock check ran (Saathi asked a
+  question instead of guessing). Saying the part name ("fan belt") as well as the code helps.
+* **Synthetic evidence:** the noise benchmark uses TTS voices and digitally mixed noise, not people on a real shop
+  floor; the human 70/80 dB phone tests and the time-to-procedure study (§2, §3) are still to be filled in.
+* **Machine pre-selected:** correctness is helped by the machine chosen on the setup screen (e.g. line 9 at 5 dB was
+  transcribed badly but still cited the chiller SOP).
+* Also see the README "Honest limitations" (synthetic corpus, MTTR expected not measured, Tamil script not covered by
+  the safety regex).
 
 ## Raw data
 
